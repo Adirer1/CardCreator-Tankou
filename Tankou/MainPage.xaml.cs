@@ -1,5 +1,7 @@
 
 
+using Tankou.Core.Services;
+
 namespace Tankou
 {
     public partial class MainPage : ContentPage
@@ -9,6 +11,10 @@ namespace Tankou
             InitializeComponent();
             cameraView.OnError += OnCameraError;
             cameraView.PermissionsResult += OnPermissionsResult;
+            //temporary test code to show average color of camera frame
+            var testOcr = new TestOcr((r, g, b) =>
+            MainThread.BeginInvokeOnMainThread(() => colorBox.Color = Color.FromRgb(r, g, b)));
+            cameraView.OCR = testOcr.ReadFrameAsync;
         }
 
 
