@@ -21,10 +21,11 @@
         
         <Label x:Name="statusLabel" IsVisible="False" HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" TextColor="White" />
         
-        <!--used for testing -->
+        <!--used for testing 
         <BoxView x:Name="colorBox" WidthRequest="80" HeightRequest="80"
          HorizontalOptions="End" VerticalOptions="Start" Margin="16"
          Color="Black" />
+        -->
         
     </Grid>
 
