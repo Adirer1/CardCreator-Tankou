@@ -1,19 +1,20 @@
 
 
 using Tankou.Core.Services;
+using Tankou.Core.Models;
 using Tankou.Services;
 
 namespace Tankou
 {
     public partial class MainPage : ContentPage
     {
+        readonly IOcrService ocrService = new MlKitOcrService();
         public MainPage()
         {
             InitializeComponent();
             cameraView.OnError += OnCameraError;
             cameraView.PermissionsResult += OnPermissionsResult;
-            var ocr = new MlKitOcrService();
-            cameraView.OCR = ocr.ReadFrameAsync;
+            cameraView.OCR = ReadAndShowAsync;
             ////temporary test code to show average color of camera frame
             //var testOcr = new TestOcr((r, g, b) =>
             //MainThread.BeginInvokeOnMainThread(() => colorBox.Color = Color.FromRgb(r, g, b)));
@@ -55,6 +56,11 @@ namespace Tankou
                 statusLabel.Text = message;
                 statusLabel.IsVisible = true;
             });
+        }
+        async Task ReadAndShowAsync(RgbaFrame frame)
+        {
+            OcrResultSentences result = await ocrService.ReadFrameAsync(frame);
+            MainThread.BeginInvokeOnMainThread(() => boxOverlay.ShowSentences(result));
         }
     }
 }

@@ -10,7 +10,10 @@
 
     <Grid>
         <draw:Canvas x:Name="cameraCanvas" HorizontalOptions="Fill" VerticalOptions="Fill">
-            <native:ScannerCamera x:Name="cameraView" NeedPermissionsSet="Camera" Aspect="AspectFill" HorizontalOptions="Fill" VerticalOptions="Fill" />
+            <draw:SkiaLayout Type="Absolute" HorizontalOptions="Fill" VerticalOptions="Fill">
+                <native:ScannerCamera x:Name="cameraView" NeedPermissionsSet="Camera" Aspect="AspectFill" HorizontalOptions="Fill" VerticalOptions="Fill" />
+                <native:SentenceBoxOverlay x:Name="boxOverlay" HorizontalOptions="Fill" VerticalOptions="Fill" />
+            </draw:SkiaLayout>
         </draw:Canvas>
 
         <BlazorWebView IsVisible="False" x:Name="blazorWebView" HostPage="wwwroot/index.html">
