@@ -7,6 +7,8 @@ using Tankou.Core.Services;
 using Xamarin.Google.MLKit.Vision.Common;
 using Xamarin.Google.MLKit.Vision.Text;
 using Xamarin.Google.MLKit.Vision.Text.Japanese;
+using PointF = System.Drawing.PointF;
+using AndroidX.Media3.Extractor.Metadata.Scte35;
 
 
 namespace Tankou.Services
@@ -28,7 +30,7 @@ namespace Tankou.Services
             foreach (Text.TextBlock block in result.TextBlocks)
             {
                 StringBuilder text = new StringBuilder();
-                Android.Graphics.Rect? bounds = null;
+                List<TextBox> boxes = new List<TextBox>();
 
                 foreach (Text.Line line in block.Lines)
                 {
@@ -37,30 +39,30 @@ namespace Tankou.Services
                         continue;
                     }
 
-                    text.Append(line.Text);
+                   
 
-                    if (bounds == null)
+                    TextBox? box = ToTextBox(line);
+                    if(box == null)
                     {
-                        bounds = new Android.Graphics.Rect(line.BoundingBox);
+                        continue;
                     }
-                    else
-                    {
-                        bounds.Union(line.BoundingBox);
-                    }
+                    text.Append(line.Text);
+                    boxes.Add(box);
+                    
 
                     if (EndsSentence(line.Text))
                     {
                         sentences.Add(new DetectedSentence(text.ToString(),
-                            ToNormalized(bounds, frame.Width, frame.Height)));
+                           boxes));
                         text.Clear();
-                        bounds = null;
+                        boxes = new List<TextBox>();
                     }
                 }
 
-                if (bounds != null)
+                if (boxes.Count > 0)
                 {
                     sentences.Add(new DetectedSentence(text.ToString(),
-                        ToNormalized(bounds, frame.Width, frame.Height)));
+                        boxes));
                 }
             }
 
@@ -93,13 +95,23 @@ namespace Tankou.Services
             }
             return bitmap;
         }
-        static NormalizedRectangle ToNormalized(Android.Graphics.Rect box, int frameWidth, int frameHeight)
+        
+        static TextBox? ToTextBox(Text.Line line)
         {
-            return new NormalizedRectangle(
-                (float)box.Left / frameWidth,
-                (float)box.Top / frameHeight,
-                (float)box.Width() / frameWidth,
-                (float)box.Height() / frameHeight);
+            Android.Graphics.Point[]? cornerPoints = line.GetCornerPoints();
+            if (cornerPoints == null)
+            {
+                return null;
+            }
+            if (cornerPoints.Length != 4)
+            {
+                return null;
+            }
+            PointF pOne = new PointF(cornerPoints[0].X, cornerPoints[0].Y);
+            PointF pTwo = new PointF(cornerPoints[1].X, cornerPoints[1].Y);
+            PointF pThree = new PointF(cornerPoints[2].X, cornerPoints[2].Y);
+            PointF pFour = new PointF(cornerPoints[3].X, cornerPoints[3].Y);
+            return TextBox.CreateBox(pOne, pTwo, pThree, pFour, line.Angle);
         }
 
         static bool EndsSentence(string line)

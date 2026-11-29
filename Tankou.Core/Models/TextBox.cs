@@ -8,24 +8,54 @@ namespace Tankou.Core.Models
 {
     public class TextBox
     {
+
+       
+
         TextBox( PointF pOne, PointF pTwo, PointF pThree, PointF pFour, float angle)
         {
             vertices = new PointF[] { pOne, pTwo, pThree, pFour };
             normals = new PointF[4];
-            for(int i = 0; i < 4; i++)
+            myShadows = new Shadow[4];
+            for (int i = 0; i < 4; i++)
             {// Calculate the normal unit vector for each edge of the box
                 float tempX = (-1) * (vertices[(i + 1) % 4].Y - vertices[i].Y);
                 float tempY = vertices[(i + 1) % 4].X - vertices[i].X;
                 float length = MathF.Sqrt(tempX * tempX + tempY * tempY);
                 normals[i].X = tempX / length;
                 normals[i].Y = tempY / length;
+
+                myShadows[i] = FindShadow(normals[i], this);
             }
             this.angle = angle;
+            
         }
         readonly PointF[] vertices;
         readonly PointF[] normals;
 
+        readonly Shadow[] myShadows;
+
         float angle;
+
+        public PointF this[int index]// get the vertex at the specified index (0-3)
+        {
+            get
+            {
+                return vertices[index];
+            }
+        }
+
+        public static TextBox? CreateBox(PointF pOne, PointF pTwo, PointF pThree, PointF pFour, float angle)
+        {
+            if (pOne == pTwo || pOne == pThree || pOne == pFour ||
+                pTwo == pThree || pTwo == pFour || pThree == pFour)
+            {
+                return null;
+            }
+            else
+            {
+                return new TextBox(pOne, pTwo, pThree, pFour, angle);
+            }
+        }
 
         public bool AreTouching(TextBox other, float margin)
         {
@@ -41,12 +71,12 @@ namespace Tankou.Core.Models
         }
         private bool CheckOverlap(TextBox other, float margin)
         {
-            Shadow shadowA, shadowB;
-            foreach (PointF axis in normals)
+            Shadow shadowB;
+            for(int i = 0; i < 4; i++)
             {
-                shadowA = FindShadow(axis, this);
-                shadowB = FindShadow(axis, other);
-                if (!shadowA.Overlaps(shadowB, margin))
+
+                shadowB = FindShadow(normals[i], other);
+                if (!myShadows[i].Overlaps(shadowB, margin))
                 {
                     return false;
                 }

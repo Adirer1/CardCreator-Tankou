@@ -1,61 +1,65 @@
 ﻿
-    using DrawnUi.Draw;
-    using SkiaSharp;
-    using Tankou.Core.Models;
+using DrawnUi.Draw;
+using SkiaSharp;
+using Tankou.Core.Models;
 
-    namespace Tankou.Components.Pages.Native
+namespace Tankou.Components.Pages.Native
+{
+    public class SentenceBoxOverlay : SkiaControl
     {
-        public class SentenceBoxOverlay : SkiaControl
+        IReadOnlyList<DetectedSentence> sentences = Array.Empty<DetectedSentence>();
+        int frameWidth;
+        int frameHeight;
+        readonly SKPathBuilder pathBuilder = new SKPathBuilder();
+
+        readonly SKPaint boxPaint = new SKPaint
         {
-            IReadOnlyList<DetectedSentence> sentences = Array.Empty<DetectedSentence>();
-            int frameWidth;
-            int frameHeight;
+            Style = SKPaintStyle.Stroke,
+            StrokeWidth = 4,
+            Color = SKColors.Lime,
+            IsAntialias = true
+        };
 
-            readonly SKPaint boxPaint = new SKPaint
-            {
-                Style = SKPaintStyle.Stroke,
-                StrokeWidth = 4,
-                Color = SKColors.Lime,
-                IsAntialias = true
-            };
+        public void ShowSentences(OcrResultSentences result)
+        {
+            sentences = result.Sentences;
+            frameWidth = result.FrameWidth;
+            frameHeight = result.FrameHeight;
+            Update();
+        }
 
-            public void ShowSentences(OcrResultSentences result)
+        protected override void Paint(DrawingContext ctx)
+        {
+            base.Paint(ctx);
+
+            if (sentences.Count == 0 || frameWidth == 0 || frameHeight == 0)
             {
-                sentences = result.Sentences;
-                frameWidth = result.FrameWidth;
-                frameHeight = result.FrameHeight;
-                Update();
+                return;
             }
 
-            protected override void Paint(DrawingContext ctx)
+            SKRect dest = ctx.Destination;
+            float scale = Math.Max(dest.Width / frameWidth, dest.Height / frameHeight);
+            float left = dest.Left + (dest.Width - frameWidth * scale) / 2;
+            float top = dest.Top + (dest.Height - frameHeight * scale) / 2;
+
+            SKCanvas canvas = ctx.Context.Canvas;
+
+            
+
+            foreach (DetectedSentence sentence in sentences)
             {
-                base.Paint(ctx);
-
-                if (sentences.Count == 0 || frameWidth == 0 || frameHeight == 0)
+                foreach (TextBox box in sentence.Boxes)
                 {
-                    return;
-                }
-
-                SKRect dest = ctx.Destination;
-                float scale = Math.Max(dest.Width / frameWidth, dest.Height / frameHeight);
-                float drawnWidth = frameWidth * scale;
-                float drawnHeight = frameHeight * scale;
-                float left = dest.Left + (dest.Width - drawnWidth) / 2;
-                float top = dest.Top + (dest.Height - drawnHeight) / 2;
-
-                SKCanvas canvas = ctx.Context.Canvas;
-
-                foreach (DetectedSentence sentence in sentences)
-                {
-                    NormalizedRectangle box = sentence.Box;
-                    canvas.DrawRect(
-                        left + box.X * drawnWidth,
-                        top + box.Y * drawnHeight,
-                        box.Width * drawnWidth,
-                        box.Height * drawnHeight,
-                        boxPaint);
+                    pathBuilder.MoveTo(left + box[0].X * scale, top + box[0].Y * scale);
+                    pathBuilder.LineTo(left + box[1].X * scale, top + box[1].Y * scale);
+                    pathBuilder.LineTo(left + box[2].X * scale, top + box[2].Y * scale);
+                    pathBuilder.LineTo(left + box[3].X * scale, top + box[3].Y * scale);
+                    pathBuilder.Close();
+                    using SKPath path = pathBuilder.Detach();
+                    canvas.DrawPath(path, boxPaint);
                 }
             }
         }
     }
+}
 
