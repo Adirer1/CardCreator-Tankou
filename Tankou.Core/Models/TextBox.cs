@@ -27,7 +27,15 @@ namespace Tankou.Core.Models
                 myShadows[i] = FindShadow(normals[i], this);
             }
             this.angle = angle;
-            
+
+            PointF top = new PointF(vertices[1].X - vertices[0].X, vertices[1].Y - vertices[0].Y);
+            PointF bottom = new PointF(vertices[2].X - vertices[3].X, vertices[2].Y - vertices[3].Y);
+            PointF left = new PointF(vertices[3].X - vertices[0].X, vertices[3].Y - vertices[0].Y);
+            PointF right = new PointF(vertices[2].X - vertices[1].X, vertices[2].Y - vertices[1].Y);
+
+            lengthAlong = (MathF.Sqrt(Dot(top, top)) + MathF.Sqrt(Dot(bottom, bottom))) / 2f;
+            lengthAcross = (MathF.Sqrt(Dot(left, left)) + MathF.Sqrt(Dot(right, right))) / 2f;
+
         }
         readonly PointF[] vertices;
         readonly PointF[] normals;
@@ -36,11 +44,57 @@ namespace Tankou.Core.Models
 
         float angle;
 
+        readonly float lengthAlong;
+
+        public float LengthAlong
+        {
+            get 
+            {
+               return lengthAlong;
+            }
+        }
+
+        readonly float lengthAcross;
+
+        public float LengthAcross
+        {
+            get
+            {
+                return lengthAcross;
+            }
+        }
+
         public PointF this[int index]// get the vertex at the specified index (0-3)
         {
             get
             {
                 return vertices[index];
+            }
+        }
+
+        // The average of the four corners. For a parallelogram this is the
+        // true centre, and it is the point the boxes are sorted by.
+        public PointF Center
+        {
+            get
+            {
+                float x = 0f;
+                float y = 0f;
+                for (int i = 0; i < 4; i++)
+                {
+                    x += vertices[i].X;
+                    y += vertices[i].Y;
+                }
+                return new PointF(x / 4f, y / 4f);
+            }
+        }
+
+        public bool IsHorizontal
+        {
+            get
+            {
+               
+                return lengthAlong > lengthAcross;
             }
         }
 

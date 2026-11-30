@@ -1,5 +1,6 @@
 ﻿
 using DrawnUi.Draw;
+using MudBlazor.Extensions;
 using SkiaSharp;
 using Tankou.Core.Models;
 using PointF = System.Drawing.PointF;
@@ -114,6 +115,9 @@ namespace Tankou.Components.Pages.Native
                     }
                 }
             }
+
+            if(selectedSentences.Count == 0) return;
+
             foreach (DetectedSentence selectedSentence in selectedSentences)
             {
                 foreach (TextBox selectedBox in selectedSentence.Boxes)
@@ -127,7 +131,40 @@ namespace Tankou.Components.Pages.Native
                     canvas.DrawPath(path, highlightPaint);
                 }
             }
+
+            if (selectedSentences[0].Boxes[0].IsHorizontal)
+            {
+                selectedSentences.Sort(CompareHorizontal);
+            }
+            else selectedSentences.Sort(CompareVertical);
         }
+
+        // Vertical Japanese reads top to bottom within a column and right to
+        // left across columns, so x is reversed while y is not.
+        static int CompareVertical(DetectedSentence a, DetectedSentence b)
+        {
+            float margin = (a.Boxes[0].LengthAcross + b.Boxes[0].LengthAcross) / 2f;
+            float xDifference = MathF.Abs(a.Boxes[0].Center.X - b.Boxes[0].Center.X);
+            if (xDifference < margin)
+            {
+                return a.Boxes[0].Center.Y.CompareTo(b.Boxes[0].Center.Y);
+            }
+
+            return b.Boxes[0].Center.X.CompareTo(a.Boxes[0].Center.X);
+        }
+        static int CompareHorizontal(DetectedSentence a, DetectedSentence b)
+        {
+            float margin = (a.Boxes[0].LengthAcross + b.Boxes[0].LengthAcross) / 2f;
+            float yDifference = MathF.Abs(a.Boxes[0].Center.Y - b.Boxes[0].Center.Y);
+            if (yDifference < margin)
+            {
+                return a.Boxes[0].Center.X.CompareTo(b.Boxes[0].Center.X);
+            }    
+
+            return a.Boxes[0].Center.Y.CompareTo(b.Boxes[0].Center.Y);
+        }
+
+
     }
 }
 
