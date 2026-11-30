@@ -8,13 +8,15 @@ using Xamarin.Google.MLKit.Vision.Common;
 using Xamarin.Google.MLKit.Vision.Text;
 using Xamarin.Google.MLKit.Vision.Text.Japanese;
 using PointF = System.Drawing.PointF;
-using AndroidX.Media3.Extractor.Metadata.Scte35;
+
 
 
 namespace Tankou.Services
 {
     public class MlKitOcrService : IOcrService
     {
+        readonly record struct ReadLine(string Text, TextBox Box);
+
         readonly ITextRecognizer recognizer =
             TextRecognition.GetClient(new JapaneseTextRecognizerOptions.Builder().Build());
 
@@ -32,25 +34,42 @@ namespace Tankou.Services
                 StringBuilder text = new StringBuilder();
                 List<TextBox> boxes = new List<TextBox>();
 
+                // A block can hold several columns, the lines are put
+                // into reading order here.
+                List<ReadLine> readLines = new List<ReadLine>();
                 foreach (Text.Line line in block.Lines)
                 {
-                    if (line.BoundingBox == null)
+                    TextBox? lineBox = ToTextBox(line);
+                    if (lineBox == null)
                     {
                         continue;
                     }
+                    readLines.Add(new ReadLine(line.Text, lineBox));
+                }
+                if (readLines.Count == 0)
+                {
+                    continue;
+                }
 
-                   
+                List<TextBox> blockBoxes = new List<TextBox>();
+                foreach (ReadLine readLine in readLines)
+                {
+                    blockBoxes.Add(readLine.Box);
+                }
+                bool horizontal = ReadingOrder.IsHorizontal(blockBoxes);
+                readLines.Sort((a, b) => ReadingOrder.Compare(a.Box, b.Box, horizontal));
 
-                    TextBox? box = ToTextBox(line);
-                    if(box == null)
+                foreach (ReadLine readLine in readLines)
+                {
+                    TextBox box = readLine.Box;
+                    if (text.Length > 0)
                     {
-                        continue;
+                        text.Append(' ');
                     }
-                    text.Append(line.Text);
+                    text.Append(readLine.Text);
                     boxes.Add(box);
-                    
 
-                    if (EndsSentence(line.Text))
+                    if (EndsSentence(readLine.Text))
                     {
                         sentences.Add(new DetectedSentence(text.ToString(),
                            boxes));
@@ -107,6 +126,7 @@ namespace Tankou.Services
             {
                 return null;
             }
+
             PointF pOne = new PointF(cornerPoints[0].X, cornerPoints[0].Y);
             PointF pTwo = new PointF(cornerPoints[1].X, cornerPoints[1].Y);
             PointF pThree = new PointF(cornerPoints[2].X, cornerPoints[2].Y);

@@ -89,12 +89,25 @@ namespace Tankou.Core.Models
             }
         }
 
+        public float Angle
+        {
+            get
+            {
+                return angle;
+            }
+        }
+
+        // ML Kit's Angle is the direction the line runs, not the rotation of the
+        // glyphs: measured on a vertical manga page every column came back at
+        // 82-92 degrees while horizontal lines read near 0. Comparing the edge
+        // lengths cannot answer this, because a line of text is longer along its
+        // own reading direction whichever way that runs on screen.
         public bool IsHorizontal
         {
             get
             {
-               
-                return lengthAlong > lengthAcross;
+                float turn = MathF.Abs(angle);
+                return turn < 45f || turn > 135f;
             }
         }
 

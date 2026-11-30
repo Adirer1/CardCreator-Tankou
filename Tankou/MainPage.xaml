@@ -16,6 +16,12 @@
             </draw:SkiaLayout>
         </draw:Canvas>
 
+        <Label x:Name="capturedLabel"
+               VerticalOptions="Start" HorizontalOptions="Fill"
+               HorizontalTextAlignment="Center"
+               TextColor="White" BackgroundColor="#99000000"
+               FontSize="20" Padding="12,8" Margin="12,48,12,0" />
+
         <BlazorWebView IsVisible="False" x:Name="blazorWebView" HostPage="wwwroot/index.html">
             <BlazorWebView.RootComponents>
                 <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />

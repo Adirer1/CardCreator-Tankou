@@ -15,6 +15,7 @@ namespace Tankou
             cameraView.OnError += OnCameraError;
             cameraView.PermissionsResult += OnPermissionsResult;
             cameraView.OCR = ReadAndShowAsync;
+            boxOverlay.SelectedTextChanged = ShowCapturedText;
             ////temporary test code to show average color of camera frame
             //var testOcr = new TestOcr((r, g, b) =>
             //MainThread.BeginInvokeOnMainThread(() => colorBox.Color = Color.FromRgb(r, g, b)));
@@ -57,6 +58,12 @@ namespace Tankou
                 statusLabel.IsVisible = true;
             });
         }
+        // The overlay already hands this to the main thread before calling it.
+        void ShowCapturedText(string text)
+        {
+            capturedLabel.Text = text;
+        }
+
         async Task ReadAndShowAsync(RgbaFrame frame)
         {
             OcrResultSentences result = await ocrService.ReadFrameAsync(frame);

@@ -205,7 +205,7 @@
     <div class="eyebrow">Tankou · architecture reference</div>
     <h1>From viewfinder to flashcard</h1>
     <p class="standfirst">
-      How a photograph of Japanese text becomes an Anki card — where the work happens,
+      How a photograph of Japanese text becomes an Anki card, where the work happens,
       what crosses the native-to-web boundary, and what the card builder actually receives.
     </p>
   </header>
@@ -231,7 +231,7 @@
 
         <rect class="box-n" x="50" y="52" width="380" height="58" rx="7"/>
         <text class="t-title" x="68" y="76">Camera preview</text>
-        <text class="t-sub" x="68" y="94">SkiaCamera — opens on launch, no home screen</text>
+        <text class="t-sub" x="68" y="94">SkiaCamera, opens on launch, no home screen</text>
 
         <path class="flow" d="M240 110 L240 137" marker-end="url(#ah1)"/>
 
@@ -250,7 +250,7 @@
 
         <rect class="box-n" x="50" y="316" width="380" height="58" rx="7"/>
         <text class="t-title" x="68" y="340">Tokenise</text>
-        <text class="t-sub" x="68" y="358">NMeCab — coords normalised to 0–1 here</text>
+        <text class="t-sub" x="68" y="358">NMeCab: coords normalised to 0–1 here</text>
 
         <path class="flow" d="M240 374 L240 441" marker-end="url(#ah1)"/>
 
@@ -299,7 +299,7 @@
     <div class="col">
       <dl class="notes">
         <dt>Camera preview</dt>
-        <dd>Opens on launch — the fast workflow depends on skipping a home screen entirely.</dd>
+        <dd>Opens on launch. The fast workflow depends on skipping a home screen entirely.</dd>
 
         <dt>Confirmed boxes</dt>
         <dd>A box is a promise that OCR has read that sentence, so it should not appear on a single
@@ -343,7 +343,7 @@
         <rect class="glyph-hot" x="80" y="130" width="200" height="14" rx="2"/>
         <rect class="glyph" x="80" y="170" width="150" height="9" rx="2"/>
         <rect class="ocrbox" x="74" y="124" width="212" height="26" rx="3"/>
-        <text class="t-arrow" x="50" y="234">box from live OCR — tight on the text</text>
+        <text class="t-arrow" x="50" y="234">box from live OCR, tight on the text</text>
 
         <text class="t-lane" x="352" y="140" fill="var(--faint)">same</text>
         <text class="t-lane" x="352" y="154" fill="var(--faint)">rect</text>
@@ -361,13 +361,13 @@
         <rect class="glyph-hot" x="437" y="150" width="156" height="11" rx="2"/>
         <rect class="glyph" x="437" y="181" width="117" height="7" rx="2"/>
         <rect class="ghostbox" x="433" y="119" width="186" height="26" rx="3"/>
-        <text class="t-arrow" x="410" y="254">same normalised rect — wrong content</text>
+        <text class="t-arrow" x="410" y="254">same normalised rect, wrong content</text>
       </svg>
 
       <figcaption>
         Both frames come from the same physical sensor. What differs is <b>aspect ratio</b> (16:9
         against 4:3), <b>field of view</b>, and the <b>stabilisation crop</b> applied to the preview
-        stream but not the still — and on devices exposing <code>LOGICAL_MULTI_CAMERA</code>, the
+        stream but not the still, and on devices exposing <code>LOGICAL_MULTI_CAMERA</code>, the
         HAL may swap physical sensors underneath as well. Identical normalised coordinates therefore
         address different scene content, so a box computed on one stream cannot be drawn on the other.
       </figcaption>
@@ -381,7 +381,7 @@
       </p>
       <p>
         Freezing the preview frame instead costs resolution and nothing else. Request the highest
-        analysis resolution the device sustains — 1080p is typical, and ample for text at reading
+        analysis resolution the device sustains. 1080p is typical, and ample for text at reading
         distance. When text is genuinely too small, the answer is camera zoom, which is applied
         before capture and so moves the boxes and the frozen frame together.
       </p>
@@ -398,7 +398,7 @@
     </div>
 
     <figure class="fig">
-      <svg viewBox="0 0 720 340" role="img" aria-label="Two timelines comparing frame-handling strategies. In the first, every arriving frame is queued, so OCR processes frames one, two, three and four in sequence while later frames pile up, and frame four waits three passes before being processed. In the second, frames are dropped while OCR is busy, so each pass starts on the newest available frame — frames one, five, nine and thirteen — and lag never exceeds a single pass.">
+      <svg viewBox="0 0 720 340" role="img" aria-label="Two timelines comparing frame-handling strategies. In the first, every arriving frame is queued, so OCR processes frames one, two, three and four in sequence while later frames pile up, and frame four waits three passes before being processed. In the second, frames are dropped while OCR is busy, so each pass starts on the newest available frame, frames one, five, nine and thirteen, and lag never exceeds a single pass.">
         <defs>
           <marker id="ah2" viewBox="0 0 8 6" refX="7.5" refY="3" markerWidth="8" markerHeight="6" orient="auto">
             <polygon class="ahead" points="0,0 8,3 0,6"/>
@@ -485,7 +485,7 @@
       </svg>
 
       <figcaption>
-        Same arrival rate, same OCR cost — only the discard policy differs. <b>Queueing</b> lets the
+        Same arrival rate, same OCR cost. Only the discard policy differs. <b>Queueing</b> lets the
         backlog grow without bound, so boxes fall further behind the viewfinder every second the
         camera stays open. <b>Dropping</b> caps lag at one pass, permanently. The dimmed ticks are
         frames never analysed, and never needed.
@@ -498,7 +498,7 @@
       <h2>The widened payload</h2>
       <p class="lede">
         Word, sentence and translation are what the user chose. The other five fields are what the
-        pipeline already knew at that moment — and could not cheaply recover afterwards.
+        pipeline already knew at that moment, and could not cheaply recover afterwards.
       </p>
     </div>
 
@@ -571,7 +571,7 @@
 
       <figcaption>
         Every arrow is a field that exists only because some earlier stage produced it. The six
-        indigo fields all come from passes that have finished by the time the user taps — which is
+        indigo fields all come from passes that have finished by the time the user taps, which is
         exactly why they are cheap to carry and expensive to rebuild.
       </figcaption>
     </figure>
@@ -579,12 +579,12 @@
     <div class="col">
       <pre><code><span class="cm">// Emitted when the user commits to a sense.</span>
 <span class="kw">public sealed record</span> CardRequest(
-    <span class="kw">string</span>  Sentence,           <span class="cm">// final OCR pass — context, and the card back</span>
+    <span class="kw">string</span>  Sentence,           <span class="cm">// final OCR pass: context, and the card back</span>
     <span class="kw">string</span>  Surface,            <span class="cm">// as it appeared in the frame</span>
-    <span class="kw">string</span>? DictionaryForm,     <span class="cm">// lemma — what the card should actually teach</span>
+    <span class="kw">string</span>? DictionaryForm,     <span class="cm">// lemma: what the card should actually teach</span>
     <span class="kw">string</span>? Reading,            <span class="cm">// furigana</span>
     <span class="kw">string</span>? PartOfSpeech,
-    Range   SpanInSentence,     <span class="cm">// char offsets — disambiguates repeats</span>
+    Range   SpanInSentence,     <span class="cm">// char offsets: disambiguates repeats</span>
     <span class="kw">string</span>  Translation,        <span class="cm">// the sense the user chose</span>
     IReadOnlyList&lt;<span class="kw">string</span>&gt; AlternativeSenses);</code></pre>
 
@@ -615,8 +615,8 @@
       <h3>The nullable three</h3>
       <p>
         <code>DictionaryForm</code>, <code>Reading</code> and <code>PartOfSpeech</code> are nullable
-        on purpose. A manual drag-selection can land on something that is not a token —
-        half a compound, a particle plus a stem — and there is no lemma to report. The card builder
+        on purpose. A manual drag-selection can land on something that is not a token:
+        half a compound, or a particle plus a stem, and then there is no lemma to report. The card builder
         needs to handle that case rather than assume the tokeniser always had an answer.
       </p>
     </div>

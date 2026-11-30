@@ -1,8 +1,9 @@
 ﻿
 using DrawnUi.Draw;
-using MudBlazor.Extensions;
 using SkiaSharp;
+using System.Text;
 using Tankou.Core.Models;
+using Tankou.Core.Services;
 using PointF = System.Drawing.PointF;
 
 namespace Tankou.Components.Pages.Native
@@ -37,11 +38,28 @@ namespace Tankou.Components.Pages.Native
             IsAntialias = true
         };
 
+        // Called with the selected text whenever it changes. MainPage assigns
+        // its own method here, the same way it assigns ScannerCamera.OCR.
+        public Action<string>? SelectedTextChanged { get; set; }
+
+        readonly StringBuilder textBuilder = new StringBuilder();
+        string selectedText = string.Empty;
+
+        // OCR gives a slightly different reading each time, so text is only
+        // shown once two readings in a row agree on it. candidateText holds
+        // the reading that is waiting for a second opinion, and isNewResult
+        // marks the one paint that follows a fresh OCR result - Paint runs far
+        // more often than results arrive, so counting paints would let the
+        // same reading agree with itself.
+        string candidateText = string.Empty;
+        bool isNewResult;
+
         public void ShowSentences(OcrResultSentences result)
         {
             sentences = result.Sentences;
             frameWidth = result.FrameWidth;
             frameHeight = result.FrameHeight;
+            isNewResult = true;
             Update();
         }
 
@@ -49,9 +67,10 @@ namespace Tankou.Components.Pages.Native
         {
             base.Paint(ctx);
 
+            textBuilder.Clear();
 
             SKRect dest = ctx.Destination;
-            
+
             float dotY = dest.Top + dest.Height * (6f / 16f);
             float dotRadius = Math.Min(dest.Width, dest.Height) / 14;
             SKCanvas canvas = ctx.Context.Canvas;
@@ -89,10 +108,10 @@ namespace Tankou.Components.Pages.Native
                 return;
             }
 
-            if(selectedSentences == null)
+            if (selectedSentences == null)
             {
                 selectedSentences = new List<DetectedSentence>();
-            } 
+            }
             else selectedSentences.Clear();
 
             foreach (DetectedSentence sentence in sentences)
@@ -107,7 +126,7 @@ namespace Tankou.Components.Pages.Native
                     //using SKPath path = pathBuilder.Detach();
                     //canvas.DrawPath(path, boxPaint);
 
-                    if(selectorBox.AreTouching(box,0))
+                    if (selectorBox.AreTouching(box, 0))
                     {
 
                         selectedSentences.Add(sentence);
@@ -116,52 +135,87 @@ namespace Tankou.Components.Pages.Native
                 }
             }
 
-            if(selectedSentences.Count == 0) return;
-
-            foreach (DetectedSentence selectedSentence in selectedSentences)
+            if (selectedSentences.Count > 0)
             {
-                foreach (TextBox selectedBox in selectedSentence.Boxes)
+
+
+                // The direction comes from the longest selected box, not the
+                // first one. OCR occasionally returns a small misread fragment
+                // whose angle is meaningless, and a short box's direction is
+                // unreliable anyway: elongation is what makes it certain.
+                TextBox longestBox = selectedSentences[0].Boxes[0];
+                foreach (DetectedSentence selectedSentence in selectedSentences)
                 {
-                    pathBuilder.MoveTo(left + selectedBox[0].X * scale, top + selectedBox[0].Y * scale);
-                    pathBuilder.LineTo(left + selectedBox[1].X * scale, top + selectedBox[1].Y * scale);
-                    pathBuilder.LineTo(left + selectedBox[2].X * scale, top + selectedBox[2].Y * scale);
-                    pathBuilder.LineTo(left + selectedBox[3].X * scale, top + selectedBox[3].Y * scale);
-                    pathBuilder.Close();
-                    using SKPath path = pathBuilder.Detach();
-                    canvas.DrawPath(path, highlightPaint);
+                    foreach (TextBox selectedBox in selectedSentence.Boxes)
+                    {
+                        if (selectedBox.LengthAlong > longestBox.LengthAlong)
+                        {
+                            longestBox = selectedBox;
+                        }
+                    }
+                }
+
+                if (longestBox.IsHorizontal)
+                {
+                    selectedSentences.Sort(CompareHorizontal);
+                }
+                else selectedSentences.Sort(CompareVertical);
+
+                foreach (DetectedSentence selectedSentence in selectedSentences)
+                {
+                    foreach (TextBox selectedBox in selectedSentence.Boxes)
+                    {
+                        pathBuilder.MoveTo(left + selectedBox[0].X * scale, top + selectedBox[0].Y * scale);
+                        pathBuilder.LineTo(left + selectedBox[1].X * scale, top + selectedBox[1].Y * scale);
+                        pathBuilder.LineTo(left + selectedBox[2].X * scale, top + selectedBox[2].Y * scale);
+                        pathBuilder.LineTo(left + selectedBox[3].X * scale, top + selectedBox[3].Y * scale);
+                        pathBuilder.Close();
+                        using SKPath path = pathBuilder.Detach();
+                        canvas.DrawPath(path, highlightPaint);
+                    }
+                    if (textBuilder.Length > 0)
+                    {
+                        textBuilder.Append(' ');
+                    }
+                    textBuilder.Append(selectedSentence.Text);
                 }
             }
-
-            if (selectedSentences[0].Boxes[0].IsHorizontal)
+            if (isNewResult)
             {
-                selectedSentences.Sort(CompareHorizontal);
+                isNewResult = false;
+
+                if (!textBuilder.Equals(selectedText.AsSpan()))
+                {
+                    if (textBuilder.Equals(candidateText.AsSpan()))
+                    {
+                        selectedText = candidateText;
+                        MainThread.BeginInvokeOnMainThread(SendSelectedText);
+                    }
+                    else
+                    {
+                        candidateText = textBuilder.ToString();
+                    }
+                }
             }
-            else selectedSentences.Sort(CompareVertical);
         }
 
-        // Vertical Japanese reads top to bottom within a column and right to
-        // left across columns, so x is reversed while y is not.
+
+        void SendSelectedText()
+        {
+            SelectedTextChanged?.Invoke(selectedText);
+        }
+
+        // Each sentence is placed by its first box. The rule itself lives in
+        // Core, because the OCR service needs the same one for the lines inside
+        // a block.
         static int CompareVertical(DetectedSentence a, DetectedSentence b)
         {
-            float margin = (a.Boxes[0].LengthAcross + b.Boxes[0].LengthAcross) / 2f;
-            float xDifference = MathF.Abs(a.Boxes[0].Center.X - b.Boxes[0].Center.X);
-            if (xDifference < margin)
-            {
-                return a.Boxes[0].Center.Y.CompareTo(b.Boxes[0].Center.Y);
-            }
-
-            return b.Boxes[0].Center.X.CompareTo(a.Boxes[0].Center.X);
+            return ReadingOrder.Compare(a.Boxes[0], b.Boxes[0], false);
         }
+
         static int CompareHorizontal(DetectedSentence a, DetectedSentence b)
         {
-            float margin = (a.Boxes[0].LengthAcross + b.Boxes[0].LengthAcross) / 2f;
-            float yDifference = MathF.Abs(a.Boxes[0].Center.Y - b.Boxes[0].Center.Y);
-            if (yDifference < margin)
-            {
-                return a.Boxes[0].Center.X.CompareTo(b.Boxes[0].Center.X);
-            }    
-
-            return a.Boxes[0].Center.Y.CompareTo(b.Boxes[0].Center.Y);
+            return ReadingOrder.Compare(a.Boxes[0], b.Boxes[0], true);
         }
 
 

@@ -5,6 +5,12 @@ Work in progress: A personal project of an app that uses the Google ML Kit OCR t
 The live camera runs on-device OCR (Google ML Kit, Japanese) on every frame it
 can keep up with, and draws a box around the text it reads. Newest first.
 
+**Aim and read.** A ring marks what the camera is pointing at. The sentence
+under it is highlighted, and its text appears at the top in reading order:
+right to left for vertical Japanese.
+
+![Highlighted Japanese text with its reading shown at the top of the screen](docs/ocrcaptions.gif)
+
 **Boxes that follow the text.** Each line gets its own four-cornered box built
 from the recognizer's corner points, so the outline leans with the page instead
 of staying upright.
