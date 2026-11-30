@@ -12,6 +12,13 @@ namespace Tankou.Components.Pages.Native
         int frameHeight;
         readonly SKPathBuilder pathBuilder = new SKPathBuilder();
 
+        readonly SKPaint dot = new SKPaint
+        {
+            Style = SKPaintStyle.Fill,
+            Color = SKColors.Purple,
+            IsAntialias = true
+        };
+
         readonly SKPaint boxPaint = new SKPaint
         {
             Style = SKPaintStyle.Stroke,
@@ -32,19 +39,24 @@ namespace Tankou.Components.Pages.Native
         {
             base.Paint(ctx);
 
+
+            SKRect dest = ctx.Destination;
+            
+            float dotY = dest.Top + dest.Height * (6f / 16f);
+
+            SKCanvas canvas = ctx.Context.Canvas;
+            canvas.DrawCircle(dest.MidX, dotY, Math.Min(dest.Width, dest.Height) / 14, dot);//14 means the circle has the width of 1/7 of the smaller dimension
+
+
             if (sentences.Count == 0 || frameWidth == 0 || frameHeight == 0)
             {
                 return;
             }
 
-            SKRect dest = ctx.Destination;
             float scale = Math.Max(dest.Width / frameWidth, dest.Height / frameHeight);
             float left = dest.Left + (dest.Width - frameWidth * scale) / 2;
             float top = dest.Top + (dest.Height - frameHeight * scale) / 2;
 
-            SKCanvas canvas = ctx.Context.Canvas;
-
-            
 
             foreach (DetectedSentence sentence in sentences)
             {
