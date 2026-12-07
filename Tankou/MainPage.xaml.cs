@@ -58,6 +58,26 @@ namespace Tankou
                 statusLabel.IsVisible = true;
             });
         }
+        async void OnCaptureClicked(object? sender, EventArgs e)
+        {
+            cameraView.IsOn = false;
+            captureButton.IsVisible = false;
+            discardButton.IsVisible = true;
+
+            // A shutter flash: full white, then faded away over a moment.
+            captureFlash.Opacity = 0.9;
+            captureFlash.IsVisible = true;
+            await captureFlash.FadeToAsync(0, 220, Easing.CubicOut);
+            captureFlash.IsVisible = false;
+        }
+
+        void OnDiscardClicked(object? sender, EventArgs e)
+        {
+            cameraView.IsOn = true;
+            discardButton.IsVisible = false;
+            captureButton.IsVisible = true;
+        }
+
         // The overlay already hands this to the main thread before calling it.
         void ShowCapturedText(string text)
         {
