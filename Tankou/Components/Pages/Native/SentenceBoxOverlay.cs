@@ -38,7 +38,7 @@ namespace Tankou.Components.Pages.Native
             IsAntialias = true
         };
 
-        // Called with the selected text whenever it changes. MainPage assigns
+        // Called with the selected text whenever it changes. CameraScannerPage assigns
         // its own method here, the same way it assigns ScannerCamera.OCR.
         public Action<string>? SelectedTextChanged { get; set; }
 
@@ -54,12 +54,43 @@ namespace Tankou.Components.Pages.Native
         string candidateText = string.Empty;
         bool isNewResult;
 
+        // The ring is the aiming indicator, so it belongs to the live feed only.
+        // Once a frame is frozen there is nothing left to aim at.
+        bool showRing = true;
+        public bool ShowRing
+        {
+            get { return showRing; }
+            set
+            {
+                if (showRing == value)
+                {
+                    return;
+                }
+
+                showRing = value;
+                Update();
+            }
+        }
+
         public void ShowSentences(OcrResultSentences result)
         {
             sentences = result.Sentences;
             frameWidth = result.FrameWidth;
             frameHeight = result.FrameHeight;
             isNewResult = true;
+            Update();
+        }
+
+        // Discarding a frame throws away what was read with it. Without this the
+        // agreement check would keep the old text as the last thing it agreed on,
+        // so pointing at the very same sentence again would report no change and
+        // the caption would stay empty.
+        public void Reset()
+        {
+            sentences = Array.Empty<DetectedSentence>();
+            selectedText = string.Empty;
+            candidateText = string.Empty;
+            isNewResult = false;
             Update();
         }
 
@@ -75,8 +106,12 @@ namespace Tankou.Components.Pages.Native
             float dotRadius = Math.Min(dest.Width, dest.Height) / 14;
             SKCanvas canvas = ctx.Context.Canvas;
 
-            dot.StrokeWidth = dotRadius / 20f;
-            canvas.DrawCircle(dest.MidX, dotY, dotRadius, dot);//14 means the circle has the width of 1/7 of the smaller dimension
+            if (showRing)
+            {
+                dot.StrokeWidth = dotRadius / 20f;
+                //14 means the circle has the width of 1/7 of the smaller dimension
+                canvas.DrawCircle(dest.MidX, dotY, dotRadius, dot);
+            }
 
 
             if (sentences.Count == 0 || frameWidth == 0 || frameHeight == 0)

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:local="clr-namespace:Tankou"
+             xmlns:components="clr-namespace:Tankou.Components"
+             xmlns:draw="http://schemas.appomobi.com/drawnUi/2023/draw"
+             xmlns:camera="clr-namespace:DrawnUi.Camera;assembly=DrawnUi.Maui.Camera"
+             xmlns:native="clr-namespace:Tankou.Components.Pages.Native"
+             x:Class="Tankou.CameraScannerPage">
+
+    <Grid>
+        <draw:Canvas x:Name="cameraCanvas" HorizontalOptions="Fill" VerticalOptions="Fill">
+            <draw:SkiaLayout Type="Absolute" HorizontalOptions="Fill" VerticalOptions="Fill">
+                <native:ScannerCamera x:Name="cameraView" NeedPermissionsSet="Camera" Aspect="AspectFill" HorizontalOptions="Fill" VerticalOptions="Fill" />
+                <native:SentenceBoxOverlay x:Name="boxOverlay" HorizontalOptions="Fill" VerticalOptions="Fill" />
+            </draw:SkiaLayout>
+        </draw:Canvas>
+
+        <!-- The top margin is what has to fit above the caption: the bubble's
+             44, its 6 gap, and clearance for the status bar. -->
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+              VerticalOptions="Start" HorizontalOptions="Fill"
+              Margin="12,78,12,0">
+
+            <!-- The stroke is transparent in view mode, so turning it visible
+                 for edit mode changes no layout. -->
+            <Border x:Name="captionBorder" Grid.Column="0"
+                    Stroke="Transparent" StrokeThickness="2"
+                    BackgroundColor="#99000000" Padding="0">
+                <Grid>
+                    <Label x:Name="capturedLabel"
+                           HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                           TextColor="White"
+                           FontSize="20" Padding="12,8">
+                        <Label.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnCaptionTapped" />
+                        </Label.GestureRecognizers>
+                    </Label>
+
+                    <Editor x:Name="capturedEditor" IsVisible="False" TextChanged="OnEditorTextChanged"
+                            TextColor="White" BackgroundColor="Transparent"
+                            FontSize="20" AutoSize="TextChanges" />
+                </Grid>
+            </Border>
+
+            <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Start">
+
+                <!-- No single glyph is a crossed out pencil, so the slash is
+                     drawn over the pencil and only shown while editing. -->
+                <Border x:Name="editButton"
+                        StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                        BackgroundColor="#CC000000"
+                        WidthRequest="40" HeightRequest="40" Padding="0">
+                    <Border.GestureRecognizers>
+                        <TapGestureRecognizer Tapped="OnEditTapped" />
+                    </Border.GestureRecognizers>
+
+                    <Grid>
+                        <Label Text="✎" TextColor="White" FontSize="18"
+                               HorizontalOptions="Center" VerticalOptions="Center" />
+
+                        <Grid x:Name="editSlash" IsVisible="False">
+                            <!-- A dark line under a white one, so the slash
+                                 stays readable where it crosses the pencil. -->
+                            <BoxView Color="#CC000000" Rotation="45"
+                                     WidthRequest="30" HeightRequest="6"
+                                     HorizontalOptions="Center" VerticalOptions="Center" />
+                            <BoxView Color="White" Rotation="45"
+                                     WidthRequest="28" HeightRequest="2"
+                                     HorizontalOptions="Center" VerticalOptions="Center" />
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- The green outline means the label already holds what the
+                     editor holds, so there is nothing left to save. -->
+                <Button x:Name="confirmEditButton" Text="✓" Clicked="OnConfirmEditClicked"
+                        IsVisible="False"
+                        Padding="0" WidthRequest="40" HeightRequest="40"
+                        CornerRadius="20" FontSize="18"
+                        BorderColor="LightGreen" BorderWidth="0"
+                        BackgroundColor="#CC000000" TextColor="White" />
+            </HorizontalStackLayout>
+        </Grid>
+
+        <!-- The tail, a square turned 45 degrees. It is drawn before the bubble
+             so the bubble covers its top half and only the point shows. Both are
+             fully opaque: at any less the overlap would read as a darker patch. -->
+        <BoxView x:Name="bubbleTail" Opacity="0" InputTransparent="True"
+                 HorizontalOptions="Start" VerticalOptions="Start"
+                 WidthRequest="10" HeightRequest="10" Rotation="45"
+                 Color="#1A1A1A" />
+
+        <!-- Alternatives for a tapped character, empty until the buffer of
+             recent readings exists. It lives in the page grid rather than in
+             the caption, because a Border clips its content and the bubble has
+             to sit above the caption. Placed by TranslationX and Y, measured
+             from the character it belongs to. No outline: one would be drawn
+             straight across the base of the tail. -->
+        <Border x:Name="characterBubble" Opacity="0" InputTransparent="True"
+                HorizontalOptions="Start" VerticalOptions="Start"
+                WidthRequest="72" HeightRequest="44" Padding="6"
+                StrokeThickness="0"
+                StrokeShape="RoundRectangle 10"
+                BackgroundColor="#1A1A1A">
+            <Label x:Name="bubbleLabel" Text=""
+                   TextColor="White" FontSize="18"
+                   HorizontalOptions="Center" VerticalOptions="Center" />
+        </Border>
+
+        <BoxView x:Name="captureFlash" Color="White" Opacity="0" IsVisible="False"
+                 InputTransparent="True"
+                 HorizontalOptions="Fill" VerticalOptions="Fill" />
+
+        <Button x:Name="discardButton" Text="✕" Clicked="OnDiscardClicked"
+                IsVisible="False"
+                VerticalOptions="Start" HorizontalOptions="End"
+                Margin="0,4,8,0" Padding="0" WidthRequest="40" HeightRequest="40"
+                CornerRadius="20" FontSize="18"
+                BackgroundColor="#CC000000" TextColor="White" />
+
+        <Button x:Name="captureButton" Text="Capture" Clicked="OnCaptureClicked"
+                VerticalOptions="End" HorizontalOptions="Center"
+                Margin="0,0,0,48" Padding="32,12"
+                CornerRadius="28" FontSize="18"
+                BackgroundColor="#CC4B0082" TextColor="White" />
+
+        <BlazorWebView IsVisible="False" x:Name="blazorWebView" HostPage="wwwroot/index.html">
+            <BlazorWebView.RootComponents>
+                <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
+            </BlazorWebView.RootComponents>
+        </BlazorWebView>
+        
+        <Label x:Name="statusLabel" IsVisible="False" HorizontalOptions="Center" VerticalOptions="Center" HorizontalTextAlignment="Center" TextColor="White" />
+        
+        <!--used for testing 
+        <BoxView x:Name="colorBox" WidthRequest="80" HeightRequest="80"
+         HorizontalOptions="End" VerticalOptions="Start" Margin="16"
+         Color="Black" />
+        -->
+        
+    </Grid>
+
+</ContentPage>

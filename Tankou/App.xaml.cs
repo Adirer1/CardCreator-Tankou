@@ -9,7 +9,7 @@
 
         protected override Window CreateWindow(IActivationState? activationState)
         {
-            return new Window(new MainPage()) { Title = "Tankou" };
+            return new Window(new CameraScannerPage()) { Title = "Tankou" };
         }
     }
 }
