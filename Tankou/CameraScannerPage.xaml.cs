@@ -61,8 +61,9 @@ namespace Tankou
             confirmEditButton.IsVisible = editing;
 
             // The pencil means edit while viewing and cancel while editing, so
-            // it only wears the slash in the second case.
+            // the slash and the red outline only show in the second case.
             editSlash.IsVisible = editing;
+            editButton.StrokeThickness = editing ? 2 : 0;
 
             // The discard button is also a cross, so it stays away while editing
             // to keep one meaning per button on screen.
@@ -72,9 +73,15 @@ namespace Tankou
             capturedEditor.IsVisible = editing;
             captionBorder.Stroke = editing ? Colors.White : Colors.Transparent;
 
-            // Nothing left to save: the label already holds the editor's text.
-            bool saved = (capturedEditor.Text ?? string.Empty) == (capturedLabel.Text ?? string.Empty);
-            confirmEditButton.BorderWidth = saved ? 2 : 0;
+            // The check only has work while the editor holds something the label
+            // does not, so that is when it is lit, outlined green and alive.
+            bool hasEdits = (capturedEditor.Text ?? string.Empty) != (capturedLabel.Text ?? string.Empty);
+            confirmEditButton.BorderWidth = hasEdits ? 2 : 0;
+            confirmEditButton.IsEnabled = hasEdits;
+
+            // A MAUI Button keeps its normal look when disabled unless the page
+            // declares a Disabled visual state, so the dimming is set by hand.
+            confirmEditButton.Opacity = hasEdits ? 1 : 0.4;
 
             // The ring aims the live feed, so a frozen frame has no use for it.
             boxOverlay.ShowRing = state == ScannerState.LiveFeed;
@@ -140,11 +147,14 @@ namespace Tankou
             }
         }
 
-        // Confirming stays in edit mode, so the outline turning green is visible
-        // as the answer to the tap.
+        // Confirming keeps the text and leaves edit mode, so the caption turning
+        // back into a label is the answer to the tap. The editor is unfocused
+        // first: a focused view that is hidden can leave the keyboard up.
         void OnConfirmEditClicked(object? sender, EventArgs e)
         {
             capturedLabel.Text = capturedEditor.Text;
+            isEditing = false;
+            capturedEditor.Unfocus();
             ApplyState();
         }
 

@@ -46,9 +46,10 @@
             <HorizontalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Start">
 
                 <!-- No single glyph is a crossed out pencil, so the slash is
-                     drawn over the pencil and only shown while editing. -->
+                     drawn over the pencil. The slash and the red outline are
+                     only shown while editing, where the pencil cancels. -->
                 <Border x:Name="editButton"
-                        StrokeThickness="0" StrokeShape="RoundRectangle 20"
+                        Stroke="Tomato" StrokeThickness="0" StrokeShape="RoundRectangle 20"
                         BackgroundColor="#CC000000"
                         WidthRequest="40" HeightRequest="40" Padding="0">
                     <Border.GestureRecognizers>
@@ -72,8 +73,9 @@
                     </Grid>
                 </Border>
 
-                <!-- The green outline means the label already holds what the
-                     editor holds, so there is nothing left to save. -->
+                <!-- The green outline means the editor holds text the label does
+                     not, so the check has something to save. With nothing to
+                     save it is dim and does not respond. -->
                 <Button x:Name="confirmEditButton" Text="✓" Clicked="OnConfirmEditClicked"
                         IsVisible="False"
                         Padding="0" WidthRequest="40" HeightRequest="40"
