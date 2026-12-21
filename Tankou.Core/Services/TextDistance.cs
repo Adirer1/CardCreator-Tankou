@@ -6,12 +6,10 @@ namespace Tankou.Core.Services
 {
     public static class TextDistance
     {
-        public static int Distance(string a, string b)
+        public static int[,] BuildGrid(string a, string b) // Levenshtein distance algorithm
         {
-            if (a == null || b == null)
-            {
-                return 0;
-            }
+            a ??= string.Empty;
+            b ??= string.Empty;
             int[,] grid = new int[a.Length + 1, b.Length + 1];
             for (int i = 0; i <= a.Length; i++)
             {
@@ -41,8 +39,15 @@ namespace Tankou.Core.Services
                     );
                 }
             }
-            return grid[a.Length, b.Length];
+            return grid;
         }
+
+        public static int Distance(string a, string b)
+        {
+            int[,] grid = BuildGrid(a, b);
+            return grid[grid.GetLength(0) - 1, grid.GetLength(1) - 1];
+        }
+
         static int Min(int a, int b, int c)
         {
             return Math.Min(Math.Min(a, b), c);
