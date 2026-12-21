@@ -15,6 +15,12 @@ namespace Tankou.Components.Pages.Native
         int frameWidth;
         int frameHeight;
         readonly SKPathBuilder pathBuilder = new SKPathBuilder();
+        readonly RecentSentencesRingBuffer recentSentences = new RecentSentencesRingBuffer();
+       
+        public string[] RecentSentences()
+        {
+            return recentSentences.ToArray();
+        }
 
         readonly SKPaint dot = new SKPaint
         {
@@ -91,6 +97,7 @@ namespace Tankou.Components.Pages.Native
             selectedText = string.Empty;
             candidateText = string.Empty;
             isNewResult = false;
+            recentSentences.Clear();
             Update();
         }
 
@@ -237,6 +244,7 @@ namespace Tankou.Components.Pages.Native
 
         void SendSelectedText()
         {
+            recentSentences.Add(selectedText);
             SelectedTextChanged?.Invoke(selectedText);
         }
 

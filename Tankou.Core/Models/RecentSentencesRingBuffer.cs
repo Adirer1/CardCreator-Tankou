@@ -7,7 +7,7 @@ namespace Tankou.Core.Models
 {
     public sealed class RecentSentencesRingBuffer
     {
-        const int Capacity = 50;
+        const int Capacity = 30;
 
         private readonly CircularBuffer<string> buffer;
 

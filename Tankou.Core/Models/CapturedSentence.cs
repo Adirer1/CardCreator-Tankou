@@ -9,21 +9,40 @@ namespace Tankou.Core.Models
     public sealed class CapturedSentence
     {
         List<string> orderedSentences;
-        string currentText;
         readonly Stack<string> previousSentences;
+
+        public string CurrentText { get; private set; }
+
         public CapturedSentence(string text, string[] buffer)
         {
-            currentText = text;
+            CurrentText = text;
             orderedSentences = SortSentences(buffer);
             previousSentences = new Stack<string>();
         }
 
-        int DistanceToText(string reading)
+        public void Undo()
         {
-            return TextDistance.Distance(reading, currentText);
+            if (previousSentences.Count > 0)
+            {
+                CurrentText = previousSentences.Pop();
+                orderedSentences = SortSentences(orderedSentences);
+            }
         }
 
-        List<string> SortSentences(string[] sentences)
+        public void ApplyChange(string newText)
+        {
+            previousSentences.Push(CurrentText);
+            CurrentText = newText;
+            orderedSentences = SortSentences(orderedSentences);
+        }
+
+
+        int DistanceToText(string reading)
+        {
+            return TextDistance.Distance(reading, CurrentText);
+        }
+
+        List<string> SortSentences(IEnumerable<string> sentences)
         {
             return sentences.OrderBy(DistanceToText).ToList();
         }

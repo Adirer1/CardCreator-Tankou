@@ -18,6 +18,8 @@ namespace Tankou
         bool isEditing;
 
         readonly IOcrService ocrService = new MlKitOcrService();
+
+        CapturedSentence? capturedSentence;
         public CameraScannerPage()
         {
             InitializeComponent();
@@ -119,6 +121,8 @@ namespace Tankou
         {
             state = ScannerState.SentenceSelection;
             ApplyState();
+            capturedSentence = new CapturedSentence(capturedLabel.Text ?? string.Empty, //uses empty string if null
+                boxOverlay.RecentSentences());
 
             // A shutter flash: full white, then faded away over a moment.
             captureFlash.Opacity = 0.9;
