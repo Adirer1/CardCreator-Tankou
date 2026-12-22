@@ -4,15 +4,42 @@ namespace Tankou.Core.Tests
 {
     public class TextDistanceTests
     {
-        [Fact]
-        public void IdenticalStringsAreZeroApart()
+        static string[] Align(string captured, string readingText)
         {
-            Assert.Equal(0, TextDistance.Distance("all", "all"));
+            int[,] grid = TextDistance.BuildGrid(captured, readingText);
+            return TextDistance.BuildDifferenceArray(captured, readingText, grid);
         }
+
         [Fact]
-        public void DifferentStringsAreNotZeroApart()
+        public void IdenticalTextsOfferEveryCharacterUnchanged()
         {
-            Assert.Equal(5, TextDistance.Distance("kittanll", "all"));
+            Assert.Equal(
+                new[] { "行", "っ", "た" },
+                Align("行った", "行った"));
+        }
+
+        [Fact]
+        public void ExtraCharacterInReadingAttachesToThePrecedingSlot()
+        {
+            Assert.Equal(
+                new[] { "行っ", "た" },
+                Align("行た", "行った"));
+        }
+
+        [Fact]
+        public void CharacterMissingFromReadingOffersDeletion()
+        {
+            Assert.Equal(
+                new[] { "行", "", "た" },
+                Align("行った", "行た"));
+        }
+
+        [Fact]
+        public void ExtraCharactersBeforeTheStartAttachToTheFirstSlot()
+        {
+            Assert.Equal(
+                new[] { "行った" },
+                Align("た", "行った"));
         }
     }
 }

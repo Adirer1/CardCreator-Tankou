@@ -8,15 +8,18 @@ namespace Tankou.Core.Models
 {
     public sealed class CapturedSentence
     {
-        List<string> orderedSentences;
+        Reading[] orderedReadings;
+
         readonly Stack<string> previousSentences;
 
         public string CurrentText { get; private set; }
 
         public CapturedSentence(string text, string[] buffer)
         {
+            orderedReadings = new Reading[buffer.Length];
             CurrentText = text;
-            orderedSentences = SortSentences(buffer);
+            InsertReadings(buffer);
+            CalculateAndSortReadings();
             previousSentences = new Stack<string>();
         }
 
@@ -25,7 +28,7 @@ namespace Tankou.Core.Models
             if (previousSentences.Count > 0)
             {
                 CurrentText = previousSentences.Pop();
-                orderedSentences = SortSentences(orderedSentences);
+                CalculateAndSortReadings();
             }
         }
 
@@ -33,18 +36,30 @@ namespace Tankou.Core.Models
         {
             previousSentences.Push(CurrentText);
             CurrentText = newText;
-            orderedSentences = SortSentences(orderedSentences);
+            CalculateAndSortReadings();
         }
 
 
-        int DistanceToText(string reading)
+        void CalculateDistanceToText(ref Reading reading)
         {
-            return TextDistance.Distance(reading, CurrentText);
+            TextDistance.CalculateDifferences(CurrentText, ref reading);
         }
 
-        List<string> SortSentences(IEnumerable<string> sentences)
+        void CalculateAndSortReadings()
         {
-            return sentences.OrderBy(DistanceToText).ToList();
+
+            for(int i = 0; i < orderedReadings.Length; i++)
+            {
+                CalculateDistanceToText(ref orderedReadings[i]);
+            }
+            orderedReadings = orderedReadings.OrderBy(r => r.distanceToCurrentText).ToArray();
+        }
+        void InsertReadings(string[] buffer)
+        {
+            for(int i = 0; i < buffer.Length; i++)
+            {
+                orderedReadings[i].text = buffer[i];
+            }
         }
     }
 }
