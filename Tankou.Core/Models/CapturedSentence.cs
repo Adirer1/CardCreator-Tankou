@@ -71,5 +71,27 @@ namespace Tankou.Core.Models
                 orderedReadings[i].text = buffer[i];
             }
         }
+
+        public string[] AlternativesFor(int index)
+        {
+            if (index >= 0 && index < CurrentText.Length)
+            {
+                string currentCharacter = CurrentText[index].ToString();
+                List<string> alternatives = new List<string>();
+
+                string alternative;
+                for (int i = 0; i < orderedReadings.Length; i++)
+                {
+                    alternative = orderedReadings[i].replacementTextsArray[index];
+                    if (alternative != currentCharacter && alternative != "")
+                    {
+                        alternatives.Add(alternative);
+                    }
+                }
+                return alternatives.Distinct().ToArray();
+            }
+            else return Array.Empty<string>();
+
+        }
     }
 }
