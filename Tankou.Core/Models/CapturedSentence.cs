@@ -32,6 +32,16 @@ namespace Tankou.Core.Models
             }
         }
 
+        public void ReplaceCharacter(int index, string newCharacter)
+        {
+            if (index >= 0 && index < CurrentText.Length && newCharacter != null && newCharacter != CurrentText[index].ToString())
+            {
+                string newText = CurrentText.Substring(0, index) + newCharacter + CurrentText.Substring(index + 1);
+                ApplyChange(newText);
+            }
+        }
+
+
         public void ApplyChange(string newText)
         {
             previousSentences.Push(CurrentText);
