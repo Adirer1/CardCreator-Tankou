@@ -28,18 +28,13 @@
                     Stroke="Transparent" StrokeThickness="2"
                     BackgroundColor="#99000000" Padding="0">
                 <Grid>
-                    <!-- Drawn behind the caption, over the one character the
-                         bubble belongs to. Its size and position come from the
-                         same box the bubble is placed by, so it needs no text
-                         measuring of its own. Sized and placed at runtime, and
-                         input transparent so it never takes a tap meant for
-                         the character it sits under. -->
-                    <BoxView x:Name="characterHighlight" IsVisible="False"
-                             InputTransparent="True"
-                             HorizontalOptions="Start" VerticalOptions="Start"
-                             WidthRequest="0" HeightRequest="0"
-                             Color="#994B0082" />
-
+                    <!-- The selected character is marked by restyling the
+                         character itself, through FormattedText spans set in
+                         code, so Text is never assigned here. It was a box
+                         drawn behind the caption before, which had to be
+                         measured and placed against the Android layout and
+                         resized whenever a preview changed the text's length.
+                         Spans follow the text on their own. -->
                     <Label x:Name="capturedLabel"
                            HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
                            TextColor="White"
@@ -139,28 +134,25 @@
              the bubble has to sit above the caption. Placed by TranslationX
              and Y, measured from the character it belongs to. No outline: one
              would be drawn straight across the base of the tail.
-             A wheel: the centred suggestion is the one the check takes, with
-             its neighbours peeking above and below. The list runs closest
+             A wheel: the centred suggestion is the one that gets committed,
+             with its neighbours peeking above and below. The list runs closest
              first, so the nearer a suggestion is to what the camera read, the
              higher up it sits. It does not loop, since wrapping would put the
              furthest suggestion directly above the closest.
-             A CarouselView rather than three labels moved by a swipe gesture.
-             A swipe only reports once it has finished, so the rows jumped a
-             whole step at a time with nothing following the finger; the
-             carousel is scrolled by the platform, so it tracks, carries
-             momentum and snaps on its own.
-             Spinning and committing are separate: the carousel only scrolls,
-             and the check on the right is the only thing that changes the
-             sentence. They were one surface at first, which meant a swipe
-             MAUI read as a tap applied a suggestion the user was scrolling
-             past.
+             There is no commit button. Tapping the caption, which is where the
+             finger goes anyway to leave the wheel, takes whatever is centred.
+             A check used to sit in a column on the right, and the width it
+             took is kept: the rows are wider than the characters in them, so
+             there is bare space either side to drag without a fingertip
+             covering what is being chosen. The rule under each row is what
+             says that space belongs to the row.
              Unlike the tail it cannot stay InputTransparent, since it has to
-             take those gestures, but it starts that way and is only opened up
-             while on screen: it is hidden by Opacity rather than IsVisible, so
-             a closed bubble is still laid out over the caption and would
-             otherwise swallow taps meant for the characters underneath. The
-             carousel and the check are covered by that too, since input
-             transparency cascades to children by default. -->
+             take the drag, but it starts that way and is only opened up while
+             on screen: it is hidden by Opacity rather than IsVisible, so a
+             closed bubble is still laid out over the caption and would
+             otherwise swallow taps meant for the characters underneath. Its
+             contents are covered by that too, since input transparency
+             cascades to children by default. -->
         <Border x:Name="characterBubble" Opacity="0" InputTransparent="True"
                 HorizontalOptions="Start" VerticalOptions="Start"
                 WidthRequest="104" HeightRequest="80" Padding="4,2"
@@ -168,9 +160,7 @@
                 StrokeShape="RoundRectangle 10"
                 BackgroundColor="#1A1A1A">
 
-            <Grid ColumnDefinitions="*,1,34" ColumnSpacing="0">
-
-                <Grid Grid.Column="0" RowDefinitions="*,12" RowSpacing="0">
+                <Grid RowDefinitions="*,12" RowSpacing="0">
 
                     <!-- The rows are a plain stack moved by TranslationY, not a
                          CarouselView. CarouselView's snapping could not be made
@@ -205,11 +195,12 @@
                                              HorizontalOptions="Fill" VerticalOptions="Start" />
                     </Grid>
 
-                    <!-- The selection marker sits still while the items scroll
+                    <!-- The selection marker sits still while the rows scroll
                          past it, the way a native picker's does, so it also
-                         says where the centre of the wheel is. Dimmed with the
-                         check on the unchanged character: the two together are
-                         what says the wheel is pointing at a change. -->
+                         says where the centre of the wheel is. Dimmed on the
+                         unchanged character, where committing would do
+                         nothing, which is now the only sign of that since the
+                         check is gone. -->
                     <Label x:Name="wheelMarker" Grid.Row="0" Text="›" InputTransparent="True"
                            TextColor="LightGreen" FontSize="15"
                            HorizontalOptions="Start" VerticalOptions="Center" />
@@ -224,25 +215,6 @@
                            TextColor="#8A8A8A" FontSize="9"
                            HorizontalOptions="Center" VerticalOptions="End" />
                 </Grid>
-
-                <BoxView Grid.Column="1" Color="#3A3A3A" />
-
-                <!-- A Border rather than a Button, so the whole column is the
-                     tap target and nothing of the platform button's own
-                     padding or background gets in the way. Dimmed while the
-                     wheel is on the unchanged character, where it has nothing
-                     to do. -->
-                <Border x:Name="commitChoiceButton" Grid.Column="2"
-                        StrokeThickness="0" Padding="0"
-                        BackgroundColor="Transparent">
-                    <Border.GestureRecognizers>
-                        <TapGestureRecognizer Tapped="OnBubbleTapped" />
-                    </Border.GestureRecognizers>
-
-                    <Label Text="✓" TextColor="LightGreen" FontSize="20"
-                           HorizontalOptions="Center" VerticalOptions="Center" />
-                </Border>
-            </Grid>
         </Border>
 
         <BoxView x:Name="captureFlash" Color="White" Opacity="0" IsVisible="False"
