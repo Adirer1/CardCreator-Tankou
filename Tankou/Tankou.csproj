@@ -81,10 +81,13 @@
         <Version>1.13.0.1</Version>
       </PackageReference>
       <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx">
-        <Version>1.9.0</Version>
+        <Version>1.9.1</Version>
       </PackageReference>
       <PackageReference Include="Xamarin.Google.MLKit.TextRecognition.Japanese">
         <Version>116.0.1.9</Version>
+      </PackageReference>
+      <PackageReference Include="Xamarin.Google.MLKit.Translate">
+        <Version>117.0.3.7</Version>
       </PackageReference>
     </ItemGroup>
 
