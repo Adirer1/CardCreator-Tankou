@@ -16,13 +16,33 @@
             </draw:SkiaLayout>
         </draw:Canvas>
 
+        <!-- Catches the taps that commit a wheel edit. Tapping the caption was
+             always what committed, and this is the rest of the screen, so the
+             finger does not have to come back to the words. Its place in the
+             grid is the whole trick: later children are drawn over it and are
+             offered a tap first, so the caption, the bubble, the wheel and
+             every button keep their own, and only bare camera area falls
+             through to here. Alive only while a character is selected, so
+             nothing about the live feed changes. -->
+        <BoxView x:Name="commitCatcher" IsVisible="False"
+                 Color="Transparent"
+                 HorizontalOptions="Fill" VerticalOptions="Fill">
+            <BoxView.GestureRecognizers>
+                <TapGestureRecognizer Tapped="OnBackgroundTapped" />
+            </BoxView.GestureRecognizers>
+        </BoxView>
+
         <!-- The English of the captured sentence, where the Japanese used to
              be. It is the check on a correction rather than the thing being
              corrected, so it is smaller and dimmer than the caption. The top
              margin only has to clear the status bar now: the room the wheel
              needs is above the caption, which has moved down the screen.
-             Shown from code once there is a translation to show. -->
+             Shown from code once there is a translation to show.
+             Input transparent because nothing ever taps it, and without that
+             it would be the one patch of screen above the catcher that does
+             not commit. -->
         <Border x:Name="translationBorder" IsVisible="False"
+                InputTransparent="True"
                 VerticalOptions="Start" HorizontalOptions="Fill"
                 Margin="12,114,12,0"
                 StrokeThickness="0"
@@ -203,6 +223,15 @@
                           HorizontalOptions="Fill" VerticalOptions="Fill">
                         <Grid.GestureRecognizers>
                             <PanGestureRecognizer PanUpdated="OnWheelPanned" />
+
+                            <!-- A tap brings a row that is only peeking to the
+                                 centre, so a suggestion two rows down does not
+                                 have to be dragged for. Both recognisers sit on
+                                 the viewport rather than the stack, because the
+                                 viewport is the frame that stays put while the
+                                 stack slides, so a position in it means the
+                                 same thing at every scroll offset. -->
+                            <TapGestureRecognizer Tapped="OnWheelTapped" />
                         </Grid.GestureRecognizers>
 
                         <!-- Filled in code, one Label per suggestion. The rows
@@ -241,6 +270,19 @@
         <BoxView x:Name="captureFlash" Color="White" Opacity="0" IsVisible="False"
                  InputTransparent="True"
                  HorizontalOptions="Fill" VerticalOptions="Fill" />
+
+        <!-- Says a correction landed, in the spot the aiming ring occupies
+             while the feed is live. That spot is empty once a frame is frozen,
+             and the eye has just been looking there to aim, so it is where a
+             confirmation is already expected. Centred here because the ring is
+             centred too, which leaves only the vertical placement to code, and
+             that comes from the ring's own published geometry.
+             Hidden by opacity rather than IsVisible, so it is laid out once and
+             every flash finds it in the same place, and input transparent
+             because it sits above the catcher above. -->
+        <Label x:Name="appliedCheck" Text="✓" Opacity="0" InputTransparent="True"
+               HorizontalOptions="Center" VerticalOptions="Start"
+               TextColor="LightGreen" FontSize="64" />
 
         <Button x:Name="discardButton" Text="✕" Clicked="OnDiscardClicked"
                 IsVisible="False"

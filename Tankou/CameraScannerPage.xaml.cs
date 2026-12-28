@@ -42,6 +42,12 @@ namespace Tankou
             // a fraction of the frame, so where it lands is only known once the
             // canvas has a size.
             cameraCanvas.SizeChanged += OnCameraCanvasSizeChanged;
+
+            // The applied check is placed from that same ring, and the two
+            // sizes arrive at different moments: the canvas learns its own
+            // above, the label learns its own when its glyph is measured.
+            // Whichever is last is what completes the placement.
+            appliedCheck.SizeChanged += OnAppliedCheckSizeChanged;
             ////temporary test code to show average color of camera frame
             //var testOcr = new TestOcr((r, g, b) =>
             //MainThread.BeginInvokeOnMainThread(() => colorBox.Color = Color.FromRgb(r, g, b)));
@@ -74,6 +80,41 @@ namespace Tankou
 
             Thickness margin = captionBlock.Margin;
             captionBlock.Margin = new Thickness(margin.Left, top, margin.Right, 0);
+
+            // Kept rather than used here, because the check may not have been
+            // measured yet and placing it needs its own height.
+            ringCentreY = cameraCanvas.Y
+                + cameraCanvas.Height * SentenceBoxOverlay.RingCentreFraction;
+
+            PlaceAppliedCheck();
+        }
+
+        // Where the aiming ring's centre sits, in the coordinates the check is
+        // placed in. Zero until the canvas has a size.
+        double ringCentreY;
+
+        void OnAppliedCheckSizeChanged(object? sender, EventArgs e)
+        {
+            PlaceAppliedCheck();
+        }
+
+        // Puts the check on the ring's centre. Called from both size handlers,
+        // since it needs a number from each and neither can say when the other
+        // arrives.
+        void PlaceAppliedCheck()
+        {
+            if (ringCentreY <= 0 || appliedCheck.Height <= 0)
+            {
+                return;
+            }
+
+            // Translation is measured from where layout already put the view,
+            // and that slot carries the page grid's status bar inset, which is
+            // why it is subtracted rather than added. Same rule as the bubble's
+            // placement further down.
+            appliedCheck.TranslationY = ringCentreY
+                - appliedCheck.Y
+                - appliedCheck.Height / 2;
         }
 
         protected override void OnAppearing()
@@ -143,6 +184,14 @@ namespace Tankou
                 && !editing
                 && selectedOffset >= 0;
 
+            // Tapping away is what commits, so the catcher is awake exactly
+            // when there is something to commit. Decided here, after the
+            // ClearSelection at the top, for the same reason the delete button
+            // is: both are answers to whether a character is still selected.
+            commitCatcher.IsVisible = state == ScannerState.SentenceSelection
+                && !editing
+                && selectedOffset >= 0;
+
             capturedLabel.IsVisible = !editing;
             capturedEditor.IsVisible = editing;
             captionBorder.Stroke = editing ? Colors.White : Colors.Transparent;
@@ -159,6 +208,17 @@ namespace Tankou
 
             // The ring aims the live feed, so a frozen frame has no use for it.
             boxOverlay.ShowRing = state == ScannerState.LiveFeed;
+
+            // A flash still running when the sentence is discarded would be
+            // left hanging over the live feed, so leaving selection takes it
+            // away. The bump is what makes a fade already in flight give up
+            // instead of finishing over the top of this.
+            if (state != ScannerState.SentenceSelection)
+            {
+                appliedFlash++;
+                appliedCheck.CancelAnimations();
+                appliedCheck.Opacity = 0;
+            }
         }
 
         void OnCameraError(object? sender, string message)
@@ -510,12 +570,21 @@ namespace Tankou
         {
             string choice = CentredChoice();
 
+            // Read before and compared after, which is what decides whether the
+            // check flashes. ReplaceCharacter refuses a replacement equal to
+            // what is already there, so asking the model what changed is a
+            // reading of it, while testing wheelPosition would be a guess at
+            // the same answer from outside.
+            string before = capturedSentence?.CurrentText ?? string.Empty;
+
             // An empty choice would read as a deletion, since that is what the
             // empty string means to ReplaceCharacter.
             if (capturedSentence != null && selectedOffset >= 0 && choice.Length > 0)
             {
                 capturedSentence.ReplaceCharacter(selectedOffset, choice);
             }
+
+            bool changed = (capturedSentence?.CurrentText ?? string.Empty) != before;
 
             // The replacement can be longer or shorter than one character, so
             // every offset after it has moved and the selection's own is stale.
@@ -525,6 +594,56 @@ namespace Tankou
             // the character that was already there. UpdateTranslation compares
             // the text before asking, which is what makes that harmless.
             UpdateTranslation();
+
+            if (changed)
+            {
+                FlashApplied();
+            }
+        }
+
+        // Every way out of the wheel other than the caption. The caption has
+        // its own handler because a tap there also picks the next character,
+        // while here there is nothing under the finger to move to.
+        //
+        // CommitChoice clears the selection and refreshes the English, so
+        // ApplyState is only here to take the delete button and this catcher
+        // back off screen.
+        void OnBackgroundTapped(object? sender, TappedEventArgs e)
+        {
+            if (selectedOffset < 0)
+            {
+                return;
+            }
+
+            CommitChoice();
+            ApplyState();
+        }
+
+        // Counts the flashes so a fade can tell whether it is still the current
+        // one. Two corrections in quick succession otherwise end with the first
+        // one's fade out hiding the second one's check.
+        int appliedFlash;
+
+        // Shown at once and taken away slowly: the arriving is the message, so
+        // it is not worth animating, while the leaving should not be abrupt.
+        async void FlashApplied()
+        {
+            int flash = ++appliedFlash;
+
+            // Assigning Opacity does not stop an animation already driving it,
+            // so a fade from the last flash would carry on pulling this one
+            // back down to zero.
+            appliedCheck.CancelAnimations();
+            appliedCheck.Opacity = 1;
+
+            await Task.Delay(250);
+
+            if (flash != appliedFlash)
+            {
+                return;
+            }
+
+            await appliedCheck.FadeToAsync(0, 400, Easing.CubicIn);
         }
 
         // Removes the highlighted character. The empty string is a replacement
@@ -643,6 +762,58 @@ namespace Tankou
         async void SettleWheel()
         {
             await wheelStack.TranslateTo(0, WheelRestFor(wheelPosition), 140, Easing.CubicOut);
+        }
+
+        // A tap on a row that is only peeking brings it to the centre, so
+        // reaching a suggestion two rows down is one tap rather than a careful
+        // drag. It moves the wheel and nothing else: committing is still a tap
+        // away from it, which is why no choice is taken here.
+        void OnWheelTapped(object? sender, TappedEventArgs e)
+        {
+            if (wheelRows.Count == 0)
+            {
+                return;
+            }
+
+            Point? where = e.GetPosition(wheelViewport);
+            if (where == null)
+            {
+                return;
+            }
+
+            // The stack's own coordinates are the viewport's shifted by however
+            // far it has been scrolled, and every row is exactly one row tall,
+            // so the row under the finger is a subtraction and a division.
+            //
+            // WheelRowAt is deliberately not used: it answers which row a rest
+            // position belongs to, which is a different question, and it
+            // carries the viewport's centring that a tap does not have.
+            int row = (int)Math.Floor(
+                (where.Value.Y - wheelStack.TranslationY) / WheelRowHeight);
+
+            row = Math.Clamp(row, 0, wheelRows.Count - 1);
+
+            // The centred row is already where a tap would ask it to go, and
+            // animating to where the wheel already sits would only flicker.
+            // This is also what absorbs the tap that Android raises at the end
+            // of a drag that barely moved.
+            if (row == wheelPosition)
+            {
+                return;
+            }
+
+            wheelPosition = row;
+
+            // The same four as the pan handler, for the same reason: they are
+            // all answers to which row is under the marker. Leaving out the
+            // caption preview would show the sentence as the old row would
+            // leave it while the wheel reads as the new one.
+            MarkCurrentRow();
+            ShowChoiceInCaption();
+            ShowScriptTag();
+            ShowCommitState();
+
+            SettleWheel();
         }
 
         void OnWheelViewportSizeChanged(object? sender, EventArgs e)
