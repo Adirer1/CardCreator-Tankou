@@ -16,11 +16,32 @@
             </draw:SkiaLayout>
         </draw:Canvas>
 
-        <!-- The top margin is what has to fit above the caption: the wheel's
-             80, its 6 gap, and clearance for the status bar. -->
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8"
+        <!-- The English of the captured sentence, where the Japanese used to
+             be. It is the check on a correction rather than the thing being
+             corrected, so it is smaller and dimmer than the caption. The top
+             margin only has to clear the status bar now: the room the wheel
+             needs is above the caption, which has moved down the screen.
+             Shown from code once there is a translation to show. -->
+        <Border x:Name="translationBorder" IsVisible="False"
+                VerticalOptions="Start" HorizontalOptions="Fill"
+                Margin="12,114,12,0"
+                StrokeThickness="0"
+                BackgroundColor="#99000000" Padding="0">
+            <Label x:Name="translationLabel"
+                   HorizontalTextAlignment="Center" VerticalTextAlignment="Center"
+                   TextColor="#C8C8C8"
+                   FontSize="15" Padding="12,6" />
+        </Border>
+
+        <!-- Sits below the aiming ring, which leaves the wheel room to open
+             above it. The top margin is set in code from the ring's own
+             geometry, since the ring is drawn as a fraction of the frame and
+             any fixed number here would only be right on one screen. The side
+             margins stay here, and code reads them back rather than repeating
+             them. -->
+        <Grid x:Name="captionBlock" ColumnDefinitions="*,Auto" ColumnSpacing="8"
               VerticalOptions="Start" HorizontalOptions="Fill"
-              Margin="12,114,12,0">
+              Margin="12,0,12,0">
 
             <!-- The stroke is transparent in view mode, so turning it visible
                  for edit mode changes no layout. -->

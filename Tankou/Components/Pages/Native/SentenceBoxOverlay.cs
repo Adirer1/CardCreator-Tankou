@@ -60,6 +60,20 @@ namespace Tankou.Components.Pages.Native
         string candidateText = string.Empty;
         bool isNewResult;
 
+        // Where the ring sits, as fractions of the frame it is drawn in. They
+        // are published because the page puts the caption underneath it, and a
+        // fraction holds in pixels here and in device independent units there.
+        public const double RingCentreFraction = 6.0 / 16.0;
+        public const double RingRadiusFraction = 1.0 / 14.0;
+
+        // How far down the frame the ring reaches, in whatever units width and
+        // height are given in.
+        public static double RingBottom(double width, double height)
+        {
+            return height * RingCentreFraction
+                + Math.Min(width, height) * RingRadiusFraction;
+        }
+
         // The ring is the aiming indicator, so it belongs to the live feed only.
         // Once a frame is frozen there is nothing left to aim at.
         bool showRing = true;
@@ -109,8 +123,8 @@ namespace Tankou.Components.Pages.Native
 
             SKRect dest = ctx.Destination;
 
-            float dotY = dest.Top + dest.Height * (6f / 16f);
-            float dotRadius = Math.Min(dest.Width, dest.Height) / 14;
+            float dotY = dest.Top + dest.Height * (float)RingCentreFraction;
+            float dotRadius = Math.Min(dest.Width, dest.Height) * (float)RingRadiusFraction;
             SKCanvas canvas = ctx.Context.Canvas;
 
             if (showRing)

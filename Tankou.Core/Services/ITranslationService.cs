@@ -7,10 +7,9 @@ namespace Tankou.Core.Services
 
         // Downloads the model, which needs a network once. False just means
         // no translation this run.
-        Task<bool> PrepareAsync();
+        Task<bool> SetUpAsync();
 
-        // Empty if there is none. The caller drops answers to sentences it has
-        // already changed.
+        // Empty if there is none.
         Task<string> TranslateAsync(string text);
     }
 }

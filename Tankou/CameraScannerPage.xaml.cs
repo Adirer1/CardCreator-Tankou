@@ -1,5 +1,6 @@
 
 
+using Tankou.Components.Pages.Native;
 using Tankou.Core.Services;
 using Tankou.Core.Models;
 using Tankou.Services;
@@ -18,6 +19,7 @@ namespace Tankou
         bool isEditing;
 
         readonly IOcrService ocrService = new MlKitOcrService();
+        readonly ITranslationService translationService = new MlKitTranslationService();
 
         CapturedSentence? capturedSentence;
         public CameraScannerPage()
@@ -35,6 +37,11 @@ namespace Tankou
             // since the column is a star width, which is why it is set here
             // rather than in XAML.
             wheelViewport.SizeChanged += OnWheelViewportSizeChanged;
+
+            // The caption sits under the aiming ring, and the ring is placed as
+            // a fraction of the frame, so where it lands is only known once the
+            // canvas has a size.
+            cameraCanvas.SizeChanged += OnCameraCanvasSizeChanged;
             ////temporary test code to show average color of camera frame
             //var testOcr = new TestOcr((r, g, b) =>
             //MainThread.BeginInvokeOnMainThread(() => colorBox.Color = Color.FromRgb(r, g, b)));
@@ -43,11 +50,46 @@ namespace Tankou
         }
 
 
+        // Clear air between the ring and the caption under it, as a share of
+        // the ring's own radius rather than a count of units, so it stays the
+        // same gap to the eye on a screen of any size.
+        const double CaptionRingGap = 2.0;
+
+        void OnCameraCanvasSizeChanged(object? sender, EventArgs e)
+        {
+            if (cameraCanvas.Width <= 0 || cameraCanvas.Height <= 0)
+            {
+                return;
+            }
+
+            double radius = Math.Min(cameraCanvas.Width, cameraCanvas.Height)
+                * SentenceBoxOverlay.RingRadiusFraction;
+
+            // The canvas and the caption are laid out in the same parent, so
+            // adding the canvas's own offset is what turns a position inside
+            // the frame into one the caption's margin can use.
+            double top = cameraCanvas.Y
+                + SentenceBoxOverlay.RingBottom(cameraCanvas.Width, cameraCanvas.Height)
+                + radius * CaptionRingGap;
+
+            Thickness margin = captionBlock.Margin;
+            captionBlock.Margin = new Thickness(margin.Left, top, margin.Right, 0);
+        }
+
         protected override void OnAppearing()
         {
             base.OnAppearing();
             state = ScannerState.LiveFeed;
             ApplyState();
+
+            // Started and not waited for: the camera and the OCR do not need
+            // the model, and a capture taken before it arrives simply shows no
+            // English. Here rather than in the constructor because it returns
+            // early once ready, so coming back to the page is another try for
+            // a phone that had no network at launch. It reports failure by
+            // returning false rather than throwing, so there is nothing to
+            // catch around it.
+            _ = translationService.SetUpAsync();
         }
 
         
@@ -150,6 +192,7 @@ namespace Tankou
                 boxOverlay.RecentSentences());
 
             ApplyState();
+            UpdateTranslation();
 
             // A shutter flash: full white, then faded away over a moment.
             captureFlash.Opacity = 0.9;
@@ -194,6 +237,7 @@ namespace Tankou
             isEditing = false;
             capturedEditor.Unfocus();
             ApplyState();
+            UpdateTranslation();
         }
 
         // Every keystroke moves the text away from what the label holds, which is
@@ -210,6 +254,52 @@ namespace Tankou
         string captionText = string.Empty;
 
         static readonly Color CaptionEmphasis = Color.FromArgb("#C9A7FF");
+
+        // The Japanese the English on screen was asked about. Corrections come
+        // through here on every tap out of the wheel, most of which change
+        // nothing, so this is what keeps a translation from being asked for
+        // twice. It is set when the question goes out, not when the answer
+        // comes back, because the question is what it guards against repeating.
+        string translatedText = string.Empty;
+
+        // Called wherever the sentence itself changes, never for a wheel
+        // preview: a preview is not a sentence yet. The English is taken away
+        // the moment the Japanese changes, so a stale translation is never
+        // sitting under a corrected sentence, and the label stays hidden until
+        // there is something in it rather than showing an empty strip.
+        //
+        // async void is deliberate. Nothing awaits this, and TranslateAsync
+        // answers an empty string instead of throwing, so there is no exception
+        // to lose.
+        async void UpdateTranslation()
+        {
+            // The spaces are ours, not the sentence's: the OCR puts one between
+            // a block's lines and the overlay puts one between sentences. They
+            // are left in the caption, where offsets are counted against it,
+            // and taken out only here, because Japanese has no spaces and the
+            // model reads each one as a word boundary.
+            string japanese = (capturedSentence?.CurrentText ?? string.Empty)
+                .Replace(" ", string.Empty);
+
+            if (japanese == translatedText)
+            {
+                return;
+            }
+
+            translatedText = japanese;
+            translationLabel.Text = string.Empty;
+            translationBorder.IsVisible = false;
+
+            if (japanese.Length == 0)
+            {
+                return;
+            }
+
+            string english = await translationService.TranslateAsync(japanese);
+
+            translationLabel.Text = english;
+            translationBorder.IsVisible = english.Length > 0;
+        }
 
         void SetCaption(string text)
         {
@@ -430,6 +520,11 @@ namespace Tankou
             // The replacement can be longer or shorter than one character, so
             // every offset after it has moved and the selection's own is stale.
             ClearSelection();
+
+            // Runs on every tap out of the wheel, including the ones that chose
+            // the character that was already there. UpdateTranslation compares
+            // the text before asking, which is what makes that harmless.
+            UpdateTranslation();
         }
 
         // Removes the highlighted character. The empty string is a replacement
@@ -445,6 +540,7 @@ namespace Tankou
 
             ClearSelection();
             ApplyState();
+            UpdateTranslation();
         }
 
         // The caption preview, the tag and the marker are all answers to
@@ -863,6 +959,7 @@ namespace Tankou
             // text lands there with it.
             ClearSelection();
             ApplyState();
+            UpdateTranslation();
         }
 
         // Discarding goes back to an empty caption, not to the text that was
@@ -880,6 +977,10 @@ namespace Tankou
 
             boxOverlay.Reset();
             ApplyState();
+
+            // With no sentence left there is nothing to translate, so this is
+            // what takes the English away with the Japanese.
+            UpdateTranslation();
         }
 
         // The overlay already hands this to the main thread before calling it.
