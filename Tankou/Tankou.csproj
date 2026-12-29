@@ -49,6 +49,14 @@
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
         <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
         <TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+
+        <!-- LibNMeCab.IpaDicBin's own .props sets this to True, which makes its
+             .targets inject the 50MB dictionary as Content. Android's packaging
+             ignores Content entirely, so that copy would land in the output
+             folder and never reach the APK. The MauiAsset item below is what
+             actually ships it. Tankou.Core keeps the default so the tests go on
+             finding the dictionary next to their binary. -->
+        <MeCabUseDefaultDictionary>false</MeCabUseDefaultDictionary>
     </PropertyGroup>
 
     <ItemGroup>
@@ -66,6 +74,16 @@
 
         <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
         <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+
+        <!-- MeCab's dictionary, taken straight from the NuGet package rather
+             than committed, so 50MB of binary stays out of the repo. MeCab
+             memory-maps sys.dic and a zipped asset cannot be mapped, so these
+             get copied out to app storage on first launch and MeCab is handed
+             that folder. LogicalName is the runtime path, which is how
+             FileSystem.OpenAppPackageFileAsync finds them. AUTHORS and COPYING
+             ship too: COPYING is IPADIC's licence. -->
+        <MauiAsset Include="$(PkgLibNMeCab_IpaDicBin)\content\IpaDic\*"
+                   LogicalName="IpaDic/%(Filename)%(Extension)" />
     </ItemGroup>
 
     <ItemGroup>
@@ -74,6 +92,12 @@
         <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="10.0.130" />
         <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.15" />
         <PackageReference Include="MudBlazor" Version="9.12.0" />
+
+        <!-- Referenced only for its files. GeneratePathProperty is the point of
+             it: it defines $(PkgLibNMeCab_IpaDicBin) so the MauiAsset above can
+             reach into the package without a hardcoded path to the NuGet cache.
+             The tokenizer itself comes through Tankou.Core. -->
+        <PackageReference Include="LibNMeCab.IpaDicBin" Version="0.10.0" GeneratePathProperty="true" />
     </ItemGroup>
 
     <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
