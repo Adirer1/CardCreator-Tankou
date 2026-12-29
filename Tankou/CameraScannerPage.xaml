@@ -54,14 +54,19 @@
                    FontSize="15" Padding="12,6" />
         </Border>
 
-        <!-- Sits below the aiming ring, which leaves the wheel room to open
-             above it. The top margin is set in code from the ring's own
-             geometry, since the ring is drawn as a fraction of the frame and
-             any fixed number here would only be right on one screen. The side
-             margins stay here, and code reads them back rather than repeating
-             them. -->
+        <!-- Sits just above the Capture and Next buttons, at the bottom of the
+             screen, and stays there. It hung off the aiming ring before, which
+             put it in the middle of the frame, and the wheel opens above the
+             caption, so the wheel landed on top of the sentence being read. Low
+             down there is room for the wheel to open into empty screen instead.
+             Fixed rather than placed from whatever was scanned, so the user
+             learns where it is and stops looking for it.
+             The bottom margin is set in code from the button's own measured
+             height, since any number here would only be right at one font
+             scale. The side margins stay here, and code reads them back rather
+             than repeating them. -->
         <Grid x:Name="captionBlock" ColumnDefinitions="*,Auto" ColumnSpacing="8"
-              VerticalOptions="Start" HorizontalOptions="Fill"
+              VerticalOptions="End" HorizontalOptions="Fill"
               Margin="12,0,12,0">
 
             <!-- The stroke is transparent in view mode, so turning it visible

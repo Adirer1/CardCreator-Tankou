@@ -38,10 +38,15 @@ namespace Tankou
             // rather than in XAML.
             wheelViewport.SizeChanged += OnWheelViewportSizeChanged;
 
-            // The caption sits under the aiming ring, and the ring is placed as
-            // a fraction of the frame, so where it lands is only known once the
-            // canvas has a size.
+            // The applied check is placed from the aiming ring, and the ring is
+            // placed as a fraction of the frame, so where it lands is only
+            // known once the canvas has a size.
             cameraCanvas.SizeChanged += OnCameraCanvasSizeChanged;
+
+            // The caption sits above the capture button, whose height comes
+            // from its text and padding and so is only known once it has been
+            // measured.
+            captureButton.SizeChanged += PlaceCaption;
 
             // The applied check is placed from that same ring, and the two
             // sizes arrive at different moments: the canvas learns its own
@@ -56,11 +61,6 @@ namespace Tankou
         }
 
 
-        // Clear air between the ring and the caption under it, as a share of
-        // the ring's own radius rather than a count of units, so it stays the
-        // same gap to the eye on a screen of any size.
-        const double CaptionRingGap = 2.0;
-
         void OnCameraCanvasSizeChanged(object? sender, EventArgs e)
         {
             if (cameraCanvas.Width <= 0 || cameraCanvas.Height <= 0)
@@ -68,25 +68,39 @@ namespace Tankou
                 return;
             }
 
-            double radius = Math.Min(cameraCanvas.Width, cameraCanvas.Height)
-                * SentenceBoxOverlay.RingRadiusFraction;
-
-            // The canvas and the caption are laid out in the same parent, so
-            // adding the canvas's own offset is what turns a position inside
-            // the frame into one the caption's margin can use.
-            double top = cameraCanvas.Y
-                + SentenceBoxOverlay.RingBottom(cameraCanvas.Width, cameraCanvas.Height)
-                + radius * CaptionRingGap;
-
-            Thickness margin = captionBlock.Margin;
-            captionBlock.Margin = new Thickness(margin.Left, top, margin.Right, 0);
-
             // Kept rather than used here, because the check may not have been
             // measured yet and placing it needs its own height.
             ringCentreY = cameraCanvas.Y
                 + cameraCanvas.Height * SentenceBoxOverlay.RingCentreFraction;
 
             PlaceAppliedCheck();
+        }
+
+        // Lifts the caption clear of the button underneath it.
+        //
+        // The button's height is measured rather than assumed, because it comes
+        // from its text and padding and so changes with the user's font scale.
+        // Capture and Next are the same size and are never on screen together,
+        // so either one answers for both, and Capture is the one visible at
+        // launch. Guarded on a real measurement, so a button that has been
+        // hidden and reports nothing leaves the last good placement alone.
+        void PlaceCaption(object? sender, EventArgs e)
+        {
+            if (captureButton.Height <= 0)
+            {
+                return;
+            }
+
+            // The air above the button is the same as the air below it, so the
+            // button sits evenly between the caption and the bottom of the
+            // screen instead of being crowded against either. Read off the
+            // button's own margin rather than written again here, so the two
+            // cannot drift apart.
+            double bottom = captureButton.Margin.Bottom * 2
+                + captureButton.Height;
+
+            Thickness margin = captionBlock.Margin;
+            captionBlock.Margin = new Thickness(margin.Left, 0, margin.Right, bottom);
         }
 
         // Where the aiming ring's centre sits, in the coordinates the check is
