@@ -6,7 +6,8 @@
              xmlns:draw="http://schemas.appomobi.com/drawnUi/2023/draw"
              xmlns:camera="clr-namespace:DrawnUi.Camera;assembly=DrawnUi.Maui.Camera"
              xmlns:native="clr-namespace:Tankou.Components.Pages.Native"
-             x:Class="Tankou.CameraScannerPage">
+             x:Class="Tankou.CameraScannerPage"
+             NavigationPage.HasNavigationBar="False">
 
     <Grid>
         <draw:Canvas x:Name="cameraCanvas" HorizontalOptions="Fill" VerticalOptions="Fill">
@@ -292,6 +293,20 @@
                 BackgroundColor="#CC000000" TextColor="White" />
 
         <Button x:Name="captureButton" Text="Capture" Clicked="OnCaptureClicked"
+                VerticalOptions="End" HorizontalOptions="Center"
+                Margin="0,0,0,48" Padding="32,12"
+                CornerRadius="28" FontSize="18"
+                BackgroundColor="#CC4B0082" TextColor="White" />
+
+        <!-- Takes the finished sentence to word selection, and stands exactly
+             where the capture button stood: the two are never on screen at the
+             same time, so the thumb does not have to move between taking a
+             sentence and moving on from it. A separate button rather than the
+             capture one relabelled, so that each has one handler doing one
+             thing. Placed this late in the grid on purpose, above the commit
+             catcher, or tapping it would only commit a wheel edit. -->
+        <Button x:Name="nextButton" Text="Next" Clicked="OnNextClicked"
+                IsVisible="False"
                 VerticalOptions="End" HorizontalOptions="Center"
                 Margin="0,0,0,48" Padding="32,12"
                 CornerRadius="28" FontSize="18"

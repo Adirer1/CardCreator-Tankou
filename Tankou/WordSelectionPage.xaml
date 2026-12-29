@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Tankou.WordSelectionPage"
+             NavigationPage.HasNavigationBar="False"
+             BackgroundColor="#0E0E12">
+
+    <Grid RowDefinitions="*,Auto">
+
+        <!-- Scrolls because a long sentence can be taller than the screen once
+             every word carries a reading above it and a meaning above that.
+             Centred vertically while it is short, which is the usual case. -->
+        <ScrollView Grid.Row="0" Padding="8,24">
+
+            <!-- One child per word, wrapping like text. FlexLayout rather than
+                 a stack because a sentence has to break onto a second line
+                 without anything measuring where. The words are built in code,
+                 not templated, since each one is a different shape: how many
+                 blocks of kanji it has decides how many pieces it is drawn in.
+                 Nothing here hit tests characters the way the caption does. A
+                 word is a real view with real bounds, so it is simply tapped,
+                 which is the whole reason this is a separate page. -->
+            <FlexLayout x:Name="wordFlow"
+                        Direction="Row" Wrap="Wrap"
+                        JustifyContent="Center" AlignItems="Start"
+                        VerticalOptions="Center" />
+        </ScrollView>
+
+        <!-- Says what is happening while the dictionary is unpacked, which only
+             takes a visible moment the first time the app is ever run, and
+             carries the failure if it does not work. -->
+        <Label x:Name="statusLabel" Grid.Row="0" IsVisible="False"
+               HorizontalOptions="Center" VerticalOptions="Center"
+               HorizontalTextAlignment="Center"
+               TextColor="#C8C8C8" FontSize="15" Margin="24" />
+
+        <!-- The sentence as it was captured, kept on screen so the words above
+             can be read against it. -->
+        <Label x:Name="sentenceLabel" Grid.Row="1"
+               HorizontalOptions="Center" HorizontalTextAlignment="Center"
+               TextColor="#6E6E78" FontSize="13"
+               Margin="16,0,16,24" />
+
+    </Grid>
+
+</ContentPage>

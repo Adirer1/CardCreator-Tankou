@@ -1,4 +1,4 @@
-
+﻿
 
 using Tankou.Components.Pages.Native;
 using Tankou.Core.Services;
@@ -120,7 +120,17 @@ namespace Tankou
         protected override void OnAppearing()
         {
             base.OnAppearing();
-            state = ScannerState.LiveFeed;
+
+            // Only a fresh arrival goes back to the live feed. This used to
+            // reset unconditionally, which was harmless while nothing ever
+            // navigated away from this page: now that word selection does,
+            // an unconditional reset would throw the captured sentence away
+            // every time the user came back to look at it again.
+            if (capturedSentence == null)
+            {
+                state = ScannerState.LiveFeed;
+            }
+
             ApplyState();
 
             // Started and not waited for: the camera and the OCR do not need
@@ -159,6 +169,11 @@ namespace Tankou
 
             bool editing = state == ScannerState.SentenceSelection && isEditing;
             confirmEditButton.IsVisible = editing;
+
+            // Next takes over the capture button's place once a sentence is
+            // frozen. Away while editing, where the sentence is still being
+            // changed and moving on from it would be premature.
+            nextButton.IsVisible = state == ScannerState.SentenceSelection && !editing;
 
             // The pencil means edit while viewing and cancel while editing, so
             // the slash and the red outline only show in the second case.
@@ -264,6 +279,23 @@ namespace Tankou
         // The pencil enters edit mode, and leaves it without keeping whatever
         // has not been confirmed. The check is the only way the edited text
         // reaches the label.
+        // Moves on to word selection. The spaces come out for the same reason
+        // the translation takes them out: they are the OCR's and the overlay's,
+        // not the sentence's, and MeCab reads each one as a word boundary. The
+        // caption keeps them, because its offsets are counted against it.
+        async void OnNextClicked(object? sender, EventArgs e)
+        {
+            string finished = (capturedSentence?.CurrentText ?? string.Empty)
+                .Replace(" ", string.Empty);
+
+            if (finished.Length == 0)
+            {
+                return;
+            }
+
+            await Navigation.PushAsync(new WordSelectionPage(finished));
+        }
+
         void OnEditTapped(object? sender, TappedEventArgs e)
         {
             isEditing = !isEditing;
@@ -529,8 +561,8 @@ namespace Tankou
                 // The character already in the sentence goes in front, so the
                 // wheel opens on it and leaving it changes nothing until the
                 // user has deliberately scrolled off it. Without this the
-                // first thing shown is a replacement, and a user who taps つ,
-                // sees っ and taps away has changed the text without ever
+                // first thing shown is a replacement, and a user who taps ã¤,
+                // sees ã£ and taps away has changed the text without ever
                 // meaning to. Everything after it shifts by one, which is why
                 // the confusables start one later than the model reported.
                 wheelChoices = new string[alternatives.Length + 1];
@@ -901,7 +933,7 @@ namespace Tankou
         //
         // Past wheelConfusablesStart are the suggestions the confusables table
         // alone produced, and those get their script named: that is what tells
-        // ー from 一 and カ from 力, which look the same at this size. One the
+        // ãƒ¼ from ä¸€ and ã‚« from åŠ›, which look the same at this size. One the
         // readings also offered does not, since the camera really saw it, and
         // a character merely being in the table is no reason to name its
         // script.
