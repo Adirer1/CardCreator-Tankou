@@ -1,4 +1,4 @@
-﻿
+
 
 using Tankou.Components.Pages.Native;
 using Tankou.Core.Services;
@@ -296,6 +296,51 @@ namespace Tankou
             await Navigation.PushAsync(new WordSelectionPage(finished));
         }
 
+        // The phone's back button unwinds one level at a time rather than
+        // jumping straight out, so a press never throws away more than the user
+        // was looking at. Without this it would close the app outright, since
+        // the scanner is the first page on the stack.
+        //
+        // Back always undoes and never confirms. That is the whole reason the
+        // wheel closes through ClearSelection here instead of CommitChoice:
+        // tapping away commits, backing out does not.
+        protected override bool OnBackButtonPressed()
+        {
+            if (state != ScannerState.SentenceSelection)
+            {
+                return base.OnBackButtonPressed();
+            }
+
+            // The wheel is the innermost thing open, so it goes first. This
+            // also restores the caption, which may be showing a preview of a
+            // suggestion rather than the sentence.
+            if (selectedOffset >= 0)
+            {
+                ClearSelection();
+                ApplyState();
+                return true;
+            }
+
+            if (isEditing)
+            {
+                // The same thing the pencil does to cancel: leave edit mode
+                // without the editor's text reaching the caption. Unfocused
+                // for the reason the confirm path gives, that a focused view
+                // which then gets hidden can leave the keyboard up. Android
+                // usually spends the first press closing that keyboard itself,
+                // so this branch is reached less often than it looks.
+                capturedEditor.Unfocus();
+                isEditing = false;
+                ApplyState();
+                return true;
+            }
+
+            // Nothing open, so the level being left is the captured sentence
+            // itself.
+            OnDiscardClicked(this, EventArgs.Empty);
+            return true;
+        }
+
         void OnEditTapped(object? sender, TappedEventArgs e)
         {
             isEditing = !isEditing;
@@ -561,8 +606,8 @@ namespace Tankou
                 // The character already in the sentence goes in front, so the
                 // wheel opens on it and leaving it changes nothing until the
                 // user has deliberately scrolled off it. Without this the
-                // first thing shown is a replacement, and a user who taps ã¤,
-                // sees ã£ and taps away has changed the text without ever
+                // first thing shown is a replacement, and a user who taps つ,
+                // sees っ and taps away has changed the text without ever
                 // meaning to. Everything after it shifts by one, which is why
                 // the confusables start one later than the model reported.
                 wheelChoices = new string[alternatives.Length + 1];
@@ -933,7 +978,7 @@ namespace Tankou
         //
         // Past wheelConfusablesStart are the suggestions the confusables table
         // alone produced, and those get their script named: that is what tells
-        // ãƒ¼ from ä¸€ and ã‚« from åŠ›, which look the same at this size. One the
+        // ー from 一 and カ from 力, which look the same at this size. One the
         // readings also offered does not, since the camera really saw it, and
         // a character merely being in the table is no reason to name its
         // script.
