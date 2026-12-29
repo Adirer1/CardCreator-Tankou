@@ -61,6 +61,25 @@ namespace Tankou.Core.Services
             return words;
         }
 
+        // The reading of a word on its own, which is not the same thing as the
+        // reading of that word inside a sentence. MeCab gives 走っ as ハシッ,
+        // the inflected form, so asking for 走る's reading means parsing 走る.
+        // One short parse, which is why it is done when a word is picked rather
+        // than for every word in the sentence.
+        public string ReadingOf(string? word)
+        {
+            IReadOnlyList<JapaneseWord> parsed = Split(word);
+
+            if (parsed.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            // Joined, because a dictionary form can still come back in more
+            // than one piece.
+            return string.Concat(parsed.Select(part => part.Reading));
+        }
+
         static string? Value(string? field)
         {
             if (string.IsNullOrEmpty(field) || field == Absent)

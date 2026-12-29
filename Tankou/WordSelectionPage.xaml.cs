@@ -11,7 +11,8 @@ namespace Tankou
     // The sentence is finished by the time it gets here. Nothing on this page
     // edits it, which is what lets each word be a real view with its own
     // bounds: there are no character offsets to keep true, so none of the
-    // caption's hit testing against the Android text layout is needed.
+    // caption's hit testing against the Android text layout is needed. A word
+    // is simply tapped.
     public partial class WordSelectionPage : ContentPage
     {
         // Enough colours that no two neighbours share one, and muted enough
@@ -28,14 +29,29 @@ namespace Tankou
             Color.FromArgb("#4A2B3A"),
         };
 
+        static readonly Color Picked = Color.FromArgb("#C9A7FF");
+
         // Both rows are kept at a fixed height whether or not they have
         // anything in them, so that the words themselves line up along one
         // baseline. Without it a word with no kanji, and so no furigana, would
         // ride higher than the words either side of it.
-        const double MeaningHeight = 16;
+        const double DetailHeight = 16;
         const double ReadingHeight = 14;
 
+        // One word on screen: what MeCab said about it, the rectangle it is
+        // drawn in, and the row above it that a tap fills in.
+        sealed class WordCell
+        {
+            public required JapaneseWord Word { get; init; }
+            public required Border Box { get; init; }
+            public required Label Detail { get; init; }
+        }
+
+        readonly List<WordCell> cells = new();
         readonly string sentence;
+
+        JapaneseTokenizer? tokenizer;
+        int picked = -1;
 
         public WordSelectionPage(string sentence)
         {
@@ -50,7 +66,7 @@ namespace Tankou
 
             // Built once. Coming back to this page from somewhere later should
             // not re-tokenize and lose whatever has been chosen on it.
-            if (wordFlow.Children.Count == 0)
+            if (cells.Count == 0)
             {
                 ShowWords();
             }
@@ -72,9 +88,7 @@ namespace Tankou
                 // reports what it is doing. Every call after it returns a
                 // tokenizer that is already built.
                 Progress<string> progress = new(ShowStatus);
-                JapaneseTokenizer tokenizer =
-                    await DictionaryStore.GetTokenizerAsync(progress);
-
+                tokenizer = await DictionaryStore.GetTokenizerAsync(progress);
                 words = tokenizer.Split(sentence);
             }
             catch (Exception error)
@@ -106,8 +120,8 @@ namespace Tankou
             statusLabel.IsVisible = true;
         }
 
-        // One word: a coloured rectangle holding its meaning, its reading and
-        // the word itself, stacked.
+        // One word: a coloured rectangle holding a row for its detail, its
+        // reading, and the word itself, stacked.
         View BuildWord(JapaneseWord word, int position)
         {
             // The reading sits over each block of kanji separately rather than
@@ -148,32 +162,88 @@ namespace Tankou
                 });
             }
 
-            // Empty until there is a dictionary to ask. The row is here now,
-            // and keeps its height, so that filling it in later moves nothing
-            // around.
-            Label meaning = new()
+            // Empty until the word is tapped, and eventually the meaning's row
+            // once there is a dictionary to ask. The row is here now, and keeps
+            // its height, so that filling it in moves nothing around.
+            Label detail = new()
             {
                 Text = string.Empty,
                 FontSize = 11,
-                HeightRequest = MeaningHeight,
+                HeightRequest = DetailHeight,
                 TextColor = Color.FromArgb("#9AD7B0"),
                 HorizontalTextAlignment = TextAlignment.Center,
                 HorizontalOptions = LayoutOptions.Center,
             };
 
-            return new Border
+            // The stroke is there from the start and only transparent, the same
+            // trick the caption border uses: turning a colour on costs no
+            // layout, while turning a thickness on would reflow the sentence
+            // under the finger.
+            Border box = new()
             {
                 BackgroundColor = WordColours[position % WordColours.Length],
-                StrokeThickness = 0,
+                Stroke = Colors.Transparent,
+                StrokeThickness = 2,
                 StrokeShape = new RoundRectangle { CornerRadius = 6 },
                 Padding = new Thickness(7, 4),
                 Margin = new Thickness(3, 3),
                 Content = new VerticalStackLayout
                 {
                     Spacing = 1,
-                    Children = { meaning, blocks },
+                    Children = { detail, blocks },
                 },
             };
+
+            int index = cells.Count;
+            TapGestureRecognizer tap = new();
+            tap.Tapped += (_, _) => Pick(index);
+            box.GestureRecognizers.Add(tap);
+
+            cells.Add(new WordCell { Word = word, Box = box, Detail = detail });
+
+            return box;
+        }
+
+        // Picking a word outlines it and fills in its row with the dictionary
+        // form and that form's own reading, which is the reading a card wants:
+        // 走った is written, but 走る / はしる is the word being learned.
+        void Pick(int index)
+        {
+            if (index < 0 || index >= cells.Count || index == picked)
+            {
+                return;
+            }
+
+            if (picked >= 0)
+            {
+                cells[picked].Box.Stroke = Colors.Transparent;
+                cells[picked].Detail.Text = string.Empty;
+            }
+
+            picked = index;
+            WordCell cell = cells[index];
+            cell.Box.Stroke = Picked;
+            cell.Detail.Text = Describe(cell.Word);
+        }
+
+        string Describe(JapaneseWord word)
+        {
+            // A word MeCab does not recognise has no dictionary form worth
+            // showing, and saying so is more use than showing the surface back.
+            if (word.IsUnknown)
+            {
+                return "not in the dictionary";
+            }
+
+            string reading = tokenizer?.ReadingOf(word.DictionaryForm) ?? string.Empty;
+
+            // Kana words read as themselves, so the brackets would say nothing.
+            if (reading.Length == 0 || reading == word.DictionaryForm)
+            {
+                return word.DictionaryForm;
+            }
+
+            return $"{word.DictionaryForm}（{reading}）";
         }
     }
 }
