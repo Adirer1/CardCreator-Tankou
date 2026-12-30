@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Shell xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+       xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+       xmlns:local="clr-namespace:Tankou"
+       x:Class="Tankou.AppShell"
+       BackgroundColor="#0E0E12"
+       FlyoutBehavior="Disabled"
+       FlyoutWidth="280"
+       FlyoutBackgroundColor="#16161C"
+       FlyoutBackdrop="#59FFFFFF">
+
+    <!-- Starts Disabled so an edge swipe cannot open it. The scanner page is
+         driven by pan gestures and a drawer that opened on a swipe would fight
+         the selection wheel. The code behind flips this to Flyout for as long
+         as the drawer is open, which is what makes the menu button the only
+         way in while still letting a tap on the backdrop close it. -->
+
+    <!-- Our own content rather than Shell's menu items, because the sidebar is
+         going to hold more than a list of pages. -->
+    <Shell.FlyoutContent>
+        <VerticalStackLayout Padding="16,72,16,16" Spacing="8">
+
+            <Button Text="Settings" Clicked="OnSettingsClicked"
+                    HorizontalOptions="Fill" HeightRequest="48"
+                    CornerRadius="10" FontSize="16"
+                    BackgroundColor="#24242C" TextColor="White" />
+
+        </VerticalStackLayout>
+    </Shell.FlyoutContent>
+
+    <!-- The scanner is the app's home. Its own navigation bar stays off: the
+         camera fills the screen and the menu button floats over it. -->
+    <ShellContent ContentTemplate="{DataTemplate local:CameraScannerPage}"
+                  Shell.NavBarIsVisible="False" />
+
+</Shell>

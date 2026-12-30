@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="Tankou.SettingsPage"
+             Title="Settings"
+             BackgroundColor="#0E0E12"
+             Shell.BackgroundColor="#16161C"
+             Shell.ForegroundColor="White"
+             Shell.TitleColor="White">
+
+    <!-- The one page that keeps Shell's navigation bar. Everywhere else the
+         camera or the sentence fills the screen and a title would be in the
+         way; here the bar is what gives the back arrow and says where you
+         are. -->
+
+    <VerticalStackLayout Padding="24" Spacing="16">
+
+        <Label Text="Nothing to set yet."
+               TextColor="#6E6E78" FontSize="15" />
+
+    </VerticalStackLayout>
+
+</ContentPage>
