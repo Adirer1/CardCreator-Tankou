@@ -3,9 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Tankou.WordSelectionPage"
              NavigationPage.HasNavigationBar="False"
+             Shell.NavBarIsVisible="False"
              BackgroundColor="#0E0E12">
 
-    <Grid RowDefinitions="*,Auto">
+    <Grid RowDefinitions="*,Auto,Auto">
 
         <!-- Scrolls because a long sentence can be taller than the screen once
              every word carries a reading above it and a meaning above that.
@@ -39,7 +40,26 @@
         <Label x:Name="sentenceLabel" Grid.Row="1"
                HorizontalOptions="Center" HorizontalTextAlignment="Center"
                TextColor="#6E6E78" FontSize="13"
-               Margin="16,0,16,24" />
+               Margin="16,0,16,48" />
+
+        <!-- Same shape and spacing as the scanner page's Next button, since it
+             is the next step in the same journey and lands under the thumb in
+             the same place. The gap above it matches the air below it, so the
+             sentence is not crowded against it.
+
+             Starts faded and comes up to full when a word is picked, since a
+             card needs one. Faded by Opacity rather than hidden or recoloured:
+             it keeps its space, so the sentence above it does not jump down
+             the screen on the first tap, and it stays legible enough to read
+             as the next thing to do. Still disabled while it is faded, or it
+             would be a trap for a stray thumb. -->
+        <Button x:Name="ankiButton" Text="Add to Anki" Grid.Row="2"
+                Clicked="OnAddToAnkiClicked" IsEnabled="False"
+                Opacity="0.35"
+                HorizontalOptions="Center"
+                Margin="0,0,0,48" Padding="32,12"
+                CornerRadius="28" FontSize="18"
+                BackgroundColor="#CC4B0082" TextColor="White" />
 
     </Grid>
 

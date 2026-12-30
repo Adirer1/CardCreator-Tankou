@@ -5,8 +5,14 @@ using Tankou.Services;
 
 namespace Tankou
 {
-    // Shows the captured sentence broken into words, each in its own rectangle,
-    // with its reading over the kanji and room above for a meaning.
+    // Shows the captured sentence broken into words, each in its own box, with
+    // its reading over the kanji and its dictionary form above it.
+    //
+    // The translation will go **above the box**, outside it, once there is a
+    // dictionary to ask. Each word is added to the flow as its box today, so
+    // that means wrapping the box in a stack with a label over it: deliberately
+    // not built yet, since an empty row for something that does not exist would
+    // only take up screen.
     //
     // The sentence is finished by the time it gets here. Nothing on this page
     // edits it, which is what lets each word be a real view with its own
@@ -35,28 +41,35 @@ namespace Tankou
         // anything in them, so that the words themselves line up along one
         // baseline. Without it a word with no kanji, and so no furigana, would
         // ride higher than the words either side of it.
-        const double DetailHeight = 16;
+        const double DictionaryFormHeight = 16;
         const double ReadingHeight = 14;
 
-        // One word on screen: what MeCab said about it, the rectangle it is
-        // drawn in, and the row above it that a tap fills in.
+        // One word on screen: what MeCab said about it, and the box it is drawn
+        // in, which is also what a tap outlines.
         sealed class WordCell
         {
             public required JapaneseWord Word { get; init; }
             public required Border Box { get; init; }
-            public required Label Detail { get; init; }
         }
 
         readonly List<WordCell> cells = new();
         readonly string sentence;
+        readonly string sentenceTranslation;
 
+        // Kept because the card wants the dictionary form's own reading, which
+        // is a second parse: MeCab's reading for 走っ reads the written form,
+        // not 走る's.
         JapaneseTokenizer? tokenizer;
+
+        readonly IAnkiService ankiService = new AnkiDroidService();
+
         int picked = -1;
 
-        public WordSelectionPage(string sentence)
+        public WordSelectionPage(string sentence, string sentenceTranslation)
         {
             InitializeComponent();
             this.sentence = sentence ?? string.Empty;
+            this.sentenceTranslation = sentenceTranslation ?? string.Empty;
             sentenceLabel.Text = this.sentence;
         }
 
@@ -162,14 +175,30 @@ namespace Tankou
                 });
             }
 
-            // Empty until the word is tapped, and eventually the meaning's row
-            // once there is a dictionary to ask. The row is here now, and keeps
-            // its height, so that filling it in moves nothing around.
-            Label detail = new()
+            // The dictionary form, shown for every word rather than only the
+            // picked one, so the form a card would be made from can be read off
+            // the sentence at a glance. **Only when it differs from what was
+            // written**: nouns and particles are their own dictionary form, so
+            // on most words this would simply repeat the word underneath it.
+            // Only the inflected ones have anything to say here, 走っ against
+            // 走る, and those are the ones worth noticing.
+            //
+            // No reading on it on purpose. The only furigana on this page is
+            // over the big word, where it describes what is actually written;
+            // a second reading on the small form would be a second thing to
+            // read for the same word.
+            //
+            // The row keeps its height even while empty. A row that came and
+            // went would make the words that have one sit lower than the words
+            // beside them, and the sentence would stop reading along one line.
+            // Blank space is not noise; a repeated word was.
+            Label dictionaryForm = new()
             {
-                Text = string.Empty,
+                Text = word.DictionaryForm == word.Surface
+                    ? string.Empty
+                    : word.DictionaryForm,
                 FontSize = 11,
-                HeightRequest = DetailHeight,
+                HeightRequest = DictionaryFormHeight,
                 TextColor = Color.FromArgb("#9AD7B0"),
                 HorizontalTextAlignment = TextAlignment.Center,
                 HorizontalOptions = LayoutOptions.Center,
@@ -190,7 +219,7 @@ namespace Tankou
                 Content = new VerticalStackLayout
                 {
                     Spacing = 1,
-                    Children = { detail, blocks },
+                    Children = { dictionaryForm, blocks },
                 },
             };
 
@@ -199,14 +228,14 @@ namespace Tankou
             tap.Tapped += (_, _) => Pick(index);
             box.GestureRecognizers.Add(tap);
 
-            cells.Add(new WordCell { Word = word, Box = box, Detail = detail });
+            cells.Add(new WordCell { Word = word, Box = box });
 
             return box;
         }
 
-        // Picking a word outlines it and fills in its row with the dictionary
-        // form and that form's own reading, which is the reading a card wants:
-        // 走った is written, but 走る / はしる is the word being learned.
+        // Picking a word outlines its box. Nothing else changes, now that the
+        // dictionary form is shown from the start: the outline is the whole
+        // answer to the tap, and says which word a card would be made from.
         void Pick(int index)
         {
             if (index < 0 || index >= cells.Count || index == picked)
@@ -217,33 +246,114 @@ namespace Tankou
             if (picked >= 0)
             {
                 cells[picked].Box.Stroke = Colors.Transparent;
-                cells[picked].Detail.Text = string.Empty;
             }
 
             picked = index;
-            WordCell cell = cells[index];
-            cell.Box.Stroke = Picked;
-            cell.Detail.Text = Describe(cell.Word);
+            cells[index].Box.Stroke = Picked;
+
+            // Brought up to full on the first pick and left alone after that.
+            ankiButton.Opacity = 1;
+            ankiButton.IsEnabled = true;
         }
 
-        string Describe(JapaneseWord word)
+        // Everything up to the point of sending, which is as far as this goes
+        // today: work out whether Anki can be reached at all, and ask for what
+        // is missing. The insert itself is the next piece.
+        async void OnAddToAnkiClicked(object? sender, EventArgs e)
         {
-            // A word MeCab does not recognise has no dictionary form worth
-            // showing, and saying so is more use than showing the surface back.
-            if (word.IsUnknown)
+            FlashCard? card = BuildCard();
+
+            if (card == null)
             {
-                return "not in the dictionary";
+                return;
             }
 
-            string reading = tokenizer?.ReadingOf(word.DictionaryForm) ?? string.Empty;
+            // Asked again on every tap rather than once at startup, since the
+            // permission can be taken away in Settings while the app is open.
+            AnkiAvailability availability = ankiService.CheckAvailability();
 
-            // Kana words read as themselves, so the brackets would say nothing.
-            if (reading.Length == 0 || reading == word.DictionaryForm)
+            if (availability == AnkiAvailability.NotInstalled)
             {
-                return word.DictionaryForm;
+                // Worth saying both halves. If the app really is installed then
+                // this is our manifest missing its <queries> entry, and from
+                // here the two are indistinguishable.
+                await DisplayAlertAsync(
+                    "AnkiDroid not found",
+                    "Tankou could not reach AnkiDroid. Install it, or check it "
+                        + "is the AnkiDroid app rather than another Anki client.",
+                    "OK");
+                return;
             }
 
-            return $"{word.DictionaryForm}（{reading}）";
+            if (availability == AnkiAvailability.PermissionNeeded
+                && !await ankiService.RequestPermissionAsync())
+            {
+                // Refusing is a normal answer, so this explains the cost rather
+                // than scolding, and the button stays usable for a second go.
+                await DisplayAlertAsync(
+                    "Permission needed",
+                    "Tankou needs access to your AnkiDroid collection to add "
+                        + "cards to it.",
+                    "OK");
+                return;
+            }
+
+            // Stands in for the insert so the whole path can be walked on a real
+            // phone before there is anything to break in the collection.
+            await DisplayAlertAsync(
+                "Ready to send",
+                $"{card.Word}\n{card.Sentence.Text}",
+                "OK");
+        }
+
+        // The card for whatever is picked, or null when nothing is. Built on
+        // demand rather than on every tap: a card object nobody reads yet would
+        // only be somewhere for mistakes to hide.
+        //
+        // The sentence's three parts cost nothing here. cells is already in
+        // sentence order, so the prefix is the surfaces before the picked word
+        // and the suffix is the ones after it. No counting of characters, which
+        // is the part that would otherwise drift and bold the wrong word.
+        public FlashCard? BuildCard()
+        {
+            if (picked < 0 || picked >= cells.Count)
+            {
+                return null;
+            }
+
+            JapaneseWord word = cells[picked].Word;
+
+            return new FlashCard
+            {
+                Word = word.DictionaryForm,
+
+                // The reading of the dictionary form, not of what was written.
+                // Empty for a word MeCab does not know, which is honest: there
+                // is nothing to put there.
+                WordReading = tokenizer?.ReadingOf(word.DictionaryForm)
+                    ?? string.Empty,
+
+                Sentence = new ExampleSentence
+                {
+                    Prefix = Join(0, picked),
+                    Word = word.Surface,
+                    Suffix = Join(picked + 1, cells.Count),
+
+                    // Null rather than empty, so a card with no English says so
+                    // instead of carrying a blank field.
+                    Translation = sentenceTranslation.Length == 0
+                        ? null
+                        : sentenceTranslation,
+                },
+            };
+        }
+
+        string Join(int from, int until)
+        {
+            return string.Concat(cells
+                .Skip(from)
+                .Take(until - from)
+                .Select(cell => cell.Word.Surface));
         }
     }
 }

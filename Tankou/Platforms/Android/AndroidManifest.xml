@@ -4,4 +4,14 @@
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.CAMERA" />
+	<!-- AnkiDroid's own permission, which guards its content provider. Asked for
+	     at runtime like any dangerous permission, and refusable: cards then have
+	     nowhere to go, so the app has to say so rather than fail quietly. -->
+	<uses-permission android:name="com.ichi2.anki.permission.READ_WRITE_DATABASE" />
+	<!-- Android 11 and up hide other apps from us unless we name them here.
+	     Without this the provider cannot be resolved at all, permission granted
+	     or not, and it looks exactly like AnkiDroid not being installed. -->
+	<queries>
+		<provider android:authorities="com.ichi2.anki.flashcards" />
+	</queries>
 </manifest>

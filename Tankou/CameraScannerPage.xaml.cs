@@ -147,6 +147,14 @@ namespace Tankou
 
             ApplyState();
 
+            // The sidebar can be opened from here, and the camera stops while
+            // it is. Subscribed on arrival rather than in the constructor so
+            // the handler is not left attached to a page nobody is looking at.
+            if (Shell.Current != null)
+            {
+                Shell.Current.PropertyChanged += OnShellPropertyChanged;
+            }
+
             // Started and not waited for: the camera and the OCR do not need
             // the model, and a capture taken before it arrives simply shows no
             // English. Here rather than in the constructor because it returns
@@ -164,6 +172,36 @@ namespace Tankou
 
             // The camera stops whenever the page is hidden, whatever the state is.
             cameraView.IsOn = false;
+
+            if (Shell.Current != null)
+            {
+                Shell.Current.PropertyChanged -= OnShellPropertyChanged;
+            }
+        }
+
+        // The page freezes under the sidebar. Stopping the preview rather than
+        // only covering it: a camera still moving behind the white hue would
+        // read as the page being live, and it would go on burning battery for
+        // a picture nobody can act on.
+        void OnShellPropertyChanged(
+            object? sender,
+            System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != Shell.FlyoutIsPresentedProperty.PropertyName)
+            {
+                return;
+            }
+
+            if (Shell.Current?.FlyoutIsPresented == true)
+            {
+                cameraView.IsOn = false;
+                return;
+            }
+
+            // Back through ApplyState rather than straight to IsOn = true, so
+            // a sentence that was frozen before the sidebar opened stays frozen
+            // after it closes.
+            ApplyState();
         }
 
         // The only place that makes the screen match the state. Handlers set the
@@ -307,7 +345,13 @@ namespace Tankou
                 return;
             }
 
-            await Navigation.PushAsync(new WordSelectionPage(finished));
+            // The English goes along with it, since the card wants it and the
+            // word page has no way to ask for it: the translation service lives
+            // here. Legitimately empty when the answer has not come back yet,
+            // or when the model never became ready, so the word page has to
+            // cope with that rather than assume there is one.
+            await Navigation.PushAsync(
+                new WordSelectionPage(finished, translationLabel.Text ?? string.Empty));
         }
 
         // The phone's back button unwinds one level at a time rather than
