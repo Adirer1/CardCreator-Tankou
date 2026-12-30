@@ -4,15 +4,7 @@ namespace Tankou.Services
 {
     // Gets MeCab's dictionary out of the app package and onto the filesystem,
     // once, and hands back the folder it put it in.
-    //
-    // The files ship as MauiAssets, which on Android means compressed entries
-    // inside the app package. MeCab memory maps sys.dic, and there is nothing
-    // to map inside a zip, so the dictionary has to become real files before it
-    // can be opened at all. That unpack is the price of the memory mapping, and
-    // the memory mapping is what keeps a 47MB dictionary off the heap.
-    //
-    // Roughly 50MB of copying, so it runs off the UI thread and reports
-    // progress, and the tokenizer that follows is built once and kept.
+
     public static class DictionaryStore
     {
         // Fixed by LibNMeCab.IpaDicBin. MAUI's package file API can open a
