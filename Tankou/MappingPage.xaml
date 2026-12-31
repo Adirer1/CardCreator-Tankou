@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shapes="clr-namespace:Microsoft.Maui.Controls.Shapes;assembly=Microsoft.Maui.Controls"
+             x:Class="Tankou.MappingPage"
+             Title="Field mapping"
+             BackgroundColor="#0E0E12"
+             Shell.PresentationMode="ModalNotAnimated">
+
+    <!-- Opened as a modal, which on Android is a window of its own above
+         everything Shell draws. That is what lets the sidebar stay open behind
+         it instead of having to slide away first. The cost is that Shell's
+         navigation bar is covered rather than used, so the title and the way
+         out are part of the page. -->
+
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!-- Stands in for the back arrow Shell's bar would have given us.
+             Drawn rather than typed as a glyph, because a font arrow is thin
+             and cannot be thickened. A Border rather than a Button because a
+             Button holds text, not a shape. The casing is a rounded rectangle
+             at the same corner radius and fill as the sidebar's own buttons,
+             so the two read as the same kind of control. -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*"
+              Padding="12,10,16,10" BackgroundColor="#16161C">
+
+            <Border WidthRequest="64" HeightRequest="40" Padding="0"
+                    BackgroundColor="#24242C"
+                    Stroke="#30FFFFFF" StrokeThickness="1"
+                    HorizontalOptions="Start" VerticalOptions="Center">
+
+                <Border.StrokeShape>
+                    <shapes:RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
+
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBackTapped" />
+                </Border.GestureRecognizers>
+
+                <!-- Shaft, then the two strokes of the head. Rounded caps and
+                     joins are what keep a thick stroke from looking blunt. -->
+                <shapes:Path Data="M 19,12 L 6,12 M 12,6 L 6,12 L 12,18"
+                             Stroke="White" StrokeThickness="2.4"
+                             StrokeLineCap="Round" StrokeLineJoin="Round"
+                             WidthRequest="24" HeightRequest="24"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center" />
+
+            </Border>
+
+            <Label Grid.Column="1" Text="Field mapping" TextColor="White"
+                   FontSize="20" VerticalOptions="Center"
+                   Margin="12,0,0,0" />
+
+        </Grid>
+
+        <ScrollView Grid.Row="1">
+            <VerticalStackLayout Padding="24,24,24,8" Spacing="16">
+
+                <!-- Shown only the first time, when the user did not ask to be
+                     here and needs telling why they are. -->
+                <Label x:Name="introLabel" IsVisible="False"
+                       TextColor="#C8C8C8" FontSize="15" />
+
+                <!-- Where cards go. Two separate choices: the note type
+                     decides the fields below, the deck only decides where the
+                     card is filed. Both can follow AnkiDroid instead. -->
+                <VerticalStackLayout x:Name="targetBlock" IsVisible="False"
+                                     Spacing="2">
+                    <Label Text="Note type" FontSize="14" TextColor="#C8C8C8" />
+                    <Picker x:Name="noteTypePicker" Title="Note type"
+                            SelectedIndexChanged="OnNoteTypeChanged"
+                            FontSize="16" TextColor="White"
+                            BackgroundColor="#16161C" />
+
+                    <Label Text="Deck" FontSize="14" TextColor="#C8C8C8"
+                           Margin="0,12,0,0" />
+                    <Picker x:Name="deckPicker" Title="Deck"
+                            FontSize="16" TextColor="White"
+                            BackgroundColor="#16161C" />
+                </VerticalStackLayout>
+
+                <Label x:Name="noteTypeLabel"
+                       TextColor="#9AD7B0" FontSize="15" FontAttributes="Bold" />
+
+                <!-- Says what is wrong when there is nothing to map, which is
+                     most of the ways this page can open badly: Anki missing,
+                     permission refused, no note type. -->
+                <Label x:Name="statusLabel" IsVisible="False"
+                       TextColor="#C8C8C8" FontSize="15" />
+
+                <Button x:Name="permissionButton" Text="Allow access to Anki"
+                        Clicked="OnPermissionClicked" IsVisible="False"
+                        HorizontalOptions="Fill" HeightRequest="48"
+                        CornerRadius="10" FontSize="16"
+                        BackgroundColor="#24242C" TextColor="White" />
+
+                <!-- One row per field of the note type, built in code because
+                     how many there are is only known at runtime. -->
+                <VerticalStackLayout x:Name="fieldRows" Spacing="14" />
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <Button x:Name="saveButton" Text="Save" Grid.Row="2"
+                Clicked="OnSaveClicked" IsVisible="False"
+                HorizontalOptions="Center"
+                Margin="0,8,0,32" Padding="40,12"
+                CornerRadius="28" FontSize="18"
+                BackgroundColor="#CC4B0082" TextColor="White" />
+
+    </Grid>
+
+</ContentPage>

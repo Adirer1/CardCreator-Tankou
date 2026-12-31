@@ -1,23 +1,66 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:shapes="clr-namespace:Microsoft.Maui.Controls.Shapes;assembly=Microsoft.Maui.Controls"
              x:Class="Tankou.SettingsPage"
              Title="Settings"
              BackgroundColor="#0E0E12"
-             Shell.BackgroundColor="#16161C"
-             Shell.ForegroundColor="White"
-             Shell.TitleColor="White">
+             Shell.PresentationMode="ModalNotAnimated">
 
-    <!-- The one page that keeps Shell's navigation bar. Everywhere else the
-         camera or the sentence fills the screen and a title would be in the
-         way; here the bar is what gives the back arrow and says where you
-         are. -->
+    <!-- Opened as a modal, which on Android is a window of its own above
+         everything Shell draws. That is what lets the sidebar stay open behind
+         it instead of having to slide away first. The cost is that Shell's
+         navigation bar is covered rather than used, so the title and the way
+         out are part of the page. -->
 
-    <VerticalStackLayout Padding="24" Spacing="16">
+    <Grid RowDefinitions="Auto,*">
 
-        <Label Text="Nothing to set yet."
-               TextColor="#6E6E78" FontSize="15" />
+        <!-- Stands in for the back arrow Shell's bar would have given us.
+             Drawn rather than typed as a glyph, because a font arrow is thin
+             and cannot be thickened. A Border rather than a Button because a
+             Button holds text, not a shape. The casing is a rounded rectangle
+             at the same corner radius and fill as the sidebar's own buttons,
+             so the two read as the same kind of control. -->
+        <Grid Grid.Row="0" ColumnDefinitions="Auto,*"
+              Padding="12,10,16,10" BackgroundColor="#16161C">
 
-    </VerticalStackLayout>
+            <Border WidthRequest="64" HeightRequest="40" Padding="0"
+                    BackgroundColor="#24242C"
+                    Stroke="#30FFFFFF" StrokeThickness="1"
+                    HorizontalOptions="Start" VerticalOptions="Center">
+
+                <Border.StrokeShape>
+                    <shapes:RoundRectangle CornerRadius="10" />
+                </Border.StrokeShape>
+
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Tapped="OnBackTapped" />
+                </Border.GestureRecognizers>
+
+                <!-- Shaft, then the two strokes of the head. Rounded caps and
+                     joins are what keep a thick stroke from looking blunt. -->
+                <shapes:Path Data="M 19,12 L 6,12 M 12,6 L 6,12 L 12,18"
+                             Stroke="White" StrokeThickness="2.4"
+                             StrokeLineCap="Round" StrokeLineJoin="Round"
+                             WidthRequest="24" HeightRequest="24"
+                             HorizontalOptions="Center"
+                             VerticalOptions="Center" />
+
+            </Border>
+
+            <Label Grid.Column="1" Text="Settings" TextColor="White"
+                   FontSize="20" VerticalOptions="Center"
+                   Margin="12,0,0,0" />
+
+        </Grid>
+
+        <VerticalStackLayout Grid.Row="1" Padding="24" Spacing="16">
+
+            <Label Text="Nothing to set yet."
+                   TextColor="#6E6E78" FontSize="15" />
+
+        </VerticalStackLayout>
+
+    </Grid>
 
 </ContentPage>

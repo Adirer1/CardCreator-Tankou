@@ -25,6 +25,11 @@
                     CornerRadius="10" FontSize="16"
                     BackgroundColor="#24242C" TextColor="White" />
 
+            <Button Text="Mapping" Clicked="OnMappingClicked"
+                    HorizontalOptions="Fill" HeightRequest="48"
+                    CornerRadius="10" FontSize="16"
+                    BackgroundColor="#24242C" TextColor="White" />
+
         </VerticalStackLayout>
     </Shell.FlyoutContent>
 

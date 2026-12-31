@@ -1,3 +1,5 @@
+using Tankou.Services;
+
 namespace Tankou
 {
     public partial class AppShell : Shell
@@ -10,7 +12,33 @@ namespace Tankou
             // so it does not sit in the sidebar as a permanent destination: the
             // sidebar is a menu of actions, and this is one of them.
             Routing.RegisterRoute(nameof(SettingsPage), typeof(SettingsPage));
+            Routing.RegisterRoute(nameof(MappingPage), typeof(MappingPage));
         }
+
+        // The first launch goes straight to the mapping page, so the very first
+        // card does not land in the wrong fields before the user has had a say.
+        // Once, here rather than in the constructor, because navigating needs
+        // the Shell to have arrived somewhere first.
+        protected override async void OnNavigated(ShellNavigatedEventArgs args)
+        {
+            base.OnNavigated(args);
+
+            if (checkedFirstRun)
+            {
+                return;
+            }
+
+            checkedFirstRun = true;
+
+            if (MappingStore.HasBeenIntroduced)
+            {
+                return;
+            }
+
+            await GoToAsync(nameof(MappingPage));
+        }
+
+        bool checkedFirstRun;
 
         // The only way the sidebar opens, and the second way it closes, the
         // first being a tap on the backdrop.
@@ -32,6 +60,28 @@ namespace Tankou
                 return;
             }
 
+            OpenFlyout();
+        }
+
+        // Dismisses whichever sidebar page is showing. The sidebar is still
+        // open underneath, untouched, so there is nothing to put back.
+        public static async void CloseSidebarPage()
+        {
+            if (Current == null)
+            {
+                return;
+            }
+
+            await Current.GoToAsync("..");
+        }
+
+        static void OpenFlyout()
+        {
+            if (Current == null)
+            {
+                return;
+            }
+
             Current.FlyoutBehavior = FlyoutBehavior.Flyout;
             Current.FlyoutIsPresented = true;
         }
@@ -49,13 +99,23 @@ namespace Tankou
             }
         }
 
+        // The sidebar is deliberately left open. Both pages are presented as
+        // modals, which on Android is a window of their own above everything
+        // Shell draws, so they cover the open drawer rather than needing it
+        // out of the way. Nothing moves on the way in, and on the way out the
+        // sidebar is still exactly as it was.
+        //
+        // Shell will not close it behind our backs either: it only does that
+        // for a tap on a real flyout item, and these are ordinary buttons in
+        // our own FlyoutContent.
         async void OnSettingsClicked(object? sender, EventArgs e)
         {
-            // Closed first, so the sidebar is not left sitting over the page
-            // that is being navigated to.
-            FlyoutIsPresented = false;
-
             await GoToAsync(nameof(SettingsPage));
+        }
+
+        async void OnMappingClicked(object? sender, EventArgs e)
+        {
+            await GoToAsync(nameof(MappingPage));
         }
     }
 }
