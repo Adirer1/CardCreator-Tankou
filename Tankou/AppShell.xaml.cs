@@ -13,6 +13,7 @@ namespace Tankou
             // sidebar is a menu of actions, and this is one of them.
             Routing.RegisterRoute(nameof(SettingsPage), typeof(SettingsPage));
             Routing.RegisterRoute(nameof(MappingPage), typeof(MappingPage));
+            Routing.RegisterRoute(nameof(AboutPage), typeof(AboutPage));
         }
 
         // The first launch goes straight to the mapping page, so the very first
@@ -116,6 +117,11 @@ namespace Tankou
         async void OnMappingClicked(object? sender, EventArgs e)
         {
             await GoToAsync(nameof(MappingPage));
+        }
+
+        async void OnAboutClicked(object? sender, EventArgs e)
+        {
+            await GoToAsync(nameof(AboutPage));
         }
     }
 }
