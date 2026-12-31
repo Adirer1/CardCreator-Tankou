@@ -17,6 +17,8 @@
         public CardMedia? WordAudio { get; set; }
         public CardMedia? SentenceAudio { get; set; }
         public CardMedia? Picture { get; set; }
+
+        public string? PitchAccentData { get; set; }
     }
 
     // The sentence split around the chosen word, which is how that word gets
@@ -38,6 +40,13 @@
         public string Suffix { get; set; } = string.Empty;
 
         public string? Translation { get; set; }
+
+        // The whole sentence in Anki's furigana syntax, 公園[こうえん]を...,
+        // stored rather than derived because working it out needs a reading
+        // per word and only the tokenizer has those. The word is not bolded in
+        // here: ruby markup and bold tags fight, and the plain sentence field
+        // already carries the emphasis.
+        public string Furigana { get; set; } = string.Empty;
 
         // The whole sentence, derived rather than stored, so there is only one
         // copy of it to keep correct.

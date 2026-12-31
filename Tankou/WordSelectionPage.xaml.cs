@@ -298,11 +298,40 @@ namespace Tankou
                 return;
             }
 
-            // Stands in for the insert so the whole path can be walked on a real
-            // phone before there is anything to break in the collection.
+            // Held off while the insert runs, so a second tap cannot add the
+            // same word twice. The text changes too, since crossing into
+            // another app can take a moment on a large collection.
+            string was = ankiButton.Text;
+            ankiButton.IsEnabled = false;
+            ankiButton.Text = "Adding...";
+
+            AnkiAddResult result;
+
+            try
+            {
+                result = await ankiService.AddNoteAsync(card);
+            }
+            finally
+            {
+                ankiButton.Text = was;
+                ankiButton.IsEnabled = true;
+            }
+
+            if (!result.Added)
+            {
+                await DisplayAlertAsync(
+                    "Not added",
+                    result.Problem ?? "AnkiDroid did not say what went wrong.",
+                    "OK");
+                return;
+            }
+
+            // Names the deck and note type, because the card went somewhere the
+            // user chose in another app and they should not have to go looking
+            // to find out where.
             await DisplayAlertAsync(
-                "Ready to send",
-                $"{card.Word}\n{card.Sentence.Text}",
+                "Added",
+                $"{card.Word} went into {result.Deck} as {result.NoteType}.",
                 "OK");
         }
 
@@ -344,6 +373,13 @@ namespace Tankou
                     Translation = sentenceTranslation.Length == 0
                         ? null
                         : sentenceTranslation,
+
+                    // Built here because this is the only place that has a
+                    // reading per word, which is what makes the kana line up
+                    // with the right kanji.
+                    Furigana = AnkiFurigana.RenderSentence(
+                        cells.Select(cell =>
+                            (cell.Word.Surface, cell.Word.Reading))),
                 },
             };
         }
