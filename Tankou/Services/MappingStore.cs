@@ -9,7 +9,12 @@ namespace Tankou.Services
     // sets each once and Tankou remembers both.
     public static class MappingStore
     {
-        const string KeyPrefix = "mapping.noteType.";
+        // v2 because the saved format changed from a positional list to
+        // name=part pairs. The prefix is bumped rather than the old data being
+        // migrated: a positional save cannot be read back safely, since the
+        // field order it was written against is exactly what is not known any
+        // more. Anyone who had saved a mapping gets the guess again.
+        const string KeyPrefix = "mapping.v2.noteType.";
         const string IntroducedKey = "mapping.introduced";
 
         // False until the user has been shown the mapping once. Drives the
@@ -32,14 +37,16 @@ namespace Tankou.Services
                 return FieldMapping.Guess(noteType.Fields);
             }
 
-            return FieldMapping.Parse(saved, noteType.Fields.Count);
+            return FieldMapping.Parse(saved, noteType.Fields);
         }
 
         public static void Save(
             AnkiNoteType noteType,
             IReadOnlyList<CardPart> mapping)
         {
-            Preferences.Set(Key(noteType.Id), FieldMapping.Serialise(mapping));
+            Preferences.Set(
+                Key(noteType.Id),
+                FieldMapping.Serialise(noteType.Fields, mapping));
         }
 
         // Keyed by id rather than name, so renaming a note type in Anki does

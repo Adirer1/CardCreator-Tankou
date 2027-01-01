@@ -103,41 +103,131 @@ namespace Tankou.Core.Services
             return plain.ToString();
         }
 
-        public static string Serialise(IReadOnlyList<CardPart>? mapping)
+        // Saved **against the field's name, never its position.** An earlier
+        // version wrote a bare list in field order, which silently broke the
+        // moment a field was inserted anywhere but the end: every part after
+        // the new field shifted up one, so the word's reading could land in
+        // the word's meaning. Anki lets fields be added, removed and reordered
+        // at any time, so position is not a stable key.
+        //
+        // Names are normalised the same way the guesses are, so they contain
+        // only letters and digits. That is what makes "=" and "," safe to use
+        // as separators here.
+        public static string Serialise(
+            IReadOnlyList<string>? fieldNames,
+            IReadOnlyList<CardPart>? mapping)
         {
-            if (mapping == null)
+            if (fieldNames == null || mapping == null)
             {
                 return string.Empty;
             }
 
-            return string.Join(",", mapping);
+            List<string> pairs = new();
+
+            for (int i = 0; i < fieldNames.Count && i < mapping.Count; i++)
+            {
+                string name = Normalise(fieldNames[i]);
+
+                if (name.Length == 0)
+                {
+                    continue;
+                }
+
+                pairs.Add($"{name}={mapping[i]}");
+            }
+
+            return string.Join(",", pairs);
         }
 
-        // Read back against the note type as it is now. A note type whose
-        // fields have been added to or renamed since gives a mapping of the
-        // wrong length, and the saved entries that still line up are kept
-        // rather than the whole thing being thrown away.
-        public static CardPart[] Parse(string? saved, int fieldCount)
+        // Read back against the note type as it stands now. A field that was
+        // renamed loses its saved entry and is guessed afresh, which is the
+        // same thing that happens to a field that is new.
+        public static CardPart[] Parse(
+            string? saved,
+            IReadOnlyList<string>? fieldNames)
         {
-            CardPart[] mapping = new CardPart[Math.Max(0, fieldCount)];
+            if (fieldNames == null || fieldNames.Count == 0)
+            {
+                return Array.Empty<CardPart>();
+            }
 
-            if (string.IsNullOrEmpty(saved) || fieldCount <= 0)
+            CardPart[] mapping = new CardPart[fieldNames.Count];
+
+            if (string.IsNullOrEmpty(saved))
             {
                 return mapping;
             }
 
-            string[] parts = saved.Split(',');
+            Dictionary<string, CardPart> byName = Read(saved);
+            HashSet<CardPart> taken = new();
 
-            for (int i = 0; i < mapping.Length && i < parts.Length; i++)
+            // What the user chose, matched by name.
+            for (int i = 0; i < fieldNames.Count; i++)
             {
-                if (Enum.TryParse(parts[i], out CardPart part)
-                    && Enum.IsDefined(part))
+                if (!byName.TryGetValue(Normalise(fieldNames[i]),
+                        out CardPart part)
+                    || part == CardPart.None)
+                {
+                    continue;
+                }
+
+                // Two fields can normalise to the same name, so a part is
+                // still only handed out once.
+                if (taken.Add(part))
                 {
                     mapping[i] = part;
                 }
             }
 
+            // Fields the save knows nothing about are guessed, so adding a
+            // field in Anki arrives already filled in rather than blank. A
+            // part the user already placed is never taken from them.
+            CardPart[] guessed = Guess(fieldNames);
+
+            for (int i = 0; i < fieldNames.Count; i++)
+            {
+                if (mapping[i] != CardPart.None
+                    || byName.ContainsKey(Normalise(fieldNames[i]))
+                    || guessed[i] == CardPart.None)
+                {
+                    continue;
+                }
+
+                if (taken.Add(guessed[i]))
+                {
+                    mapping[i] = guessed[i];
+                }
+            }
+
             return mapping;
+        }
+
+        static Dictionary<string, CardPart> Read(string saved)
+        {
+            Dictionary<string, CardPart> byName = new();
+
+            foreach (string pair in saved.Split(','))
+            {
+                int split = pair.IndexOf('=');
+
+                if (split <= 0 || split == pair.Length - 1)
+                {
+                    continue;
+                }
+
+                string name = pair.Substring(0, split);
+
+                if (!Enum.TryParse(pair.Substring(split + 1),
+                        out CardPart part)
+                    || !Enum.IsDefined(part))
+                {
+                    continue;
+                }
+
+                byName[name] = part;
+            }
+
+            return byName;
         }
     }
 }
