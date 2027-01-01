@@ -70,6 +70,13 @@ namespace Tankou
                     ShowStatus(
                         "Tankou could not reach AnkiDroid, so there are no "
                             + "fields to map yet. Install it and come back.");
+
+                    // Counts as introduced even though nothing was saved.
+                    // There is no Save button on this path, so without this
+                    // the first launch check would send anyone who has not
+                    // installed AnkiDroid straight back here on every single
+                    // launch, with no way out of it.
+                    MappingStore.HasBeenIntroduced = true;
                     return;
                 }
 
@@ -95,6 +102,10 @@ namespace Tankou
                     ShowStatus(
                         "That note type has no fields, so there is nothing to "
                             + "map.");
+
+                    // Same dead end as a missing AnkiDroid: nothing to decide
+                    // and no Save button to decide it with.
+                    MappingStore.HasBeenIntroduced = true;
                     return;
                 }
 
