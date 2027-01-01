@@ -317,6 +317,19 @@ namespace Tankou
                 ankiButton.IsEnabled = true;
             }
 
+            // Told apart from a failure on purpose. Nothing went wrong, the
+            // word is simply already studied, and AnkiDroid would have taken a
+            // second copy without a word of complaint.
+            if (result.Duplicate)
+            {
+                await DisplayAlertAsync(
+                    "Already there",
+                    $"{card.Word} is already in your {result.NoteType} notes, "
+                        + "so nothing was added.",
+                    "OK");
+                return;
+            }
+
             if (!result.Added)
             {
                 await DisplayAlertAsync(

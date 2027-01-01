@@ -129,39 +129,63 @@ namespace Tankou.Services
                 // The user's saved mapping, or the guess from the field names
                 // when they have not been through the mapping page for this
                 // note type yet.
+                IReadOnlyList<string> fields =
+                    AnkiFields.Build(card, MappingStore.For(target));
+
+                // AnkiDroid does no duplicate checking of its own, in insert
+                // or in bulkInsert, so this is the only thing standing between
+                // the user and a second copy of a word they already have.
+                if (AlreadyHas(resolver, target, fields))
+                {
+                    return new AnkiAddResult
+                    {
+                        Duplicate = true,
+                        NoteType = target.Name,
+                        Deck = deckName,
+                    };
+                }
+
                 ContentValues values = new();
                 values.Put(NoteTypeColumn, target.Id);
                 values.Put(
                     FieldsColumn,
-                    string.Join(
-                        AnkiFields.Separator,
-                        AnkiFields.Build(card, MappingStore.For(target))));
+                    string.Join(AnkiFields.Separator, fields));
 
-                Android.Net.Uri notes = Notes();
-
-                // The deck rides as a query parameter rather than a value, and
-                // is left off when Anki did not name one, so the note type's
-                // own deck decides instead of us guessing.
+                // **Sent through bulkInsert, not insert, because the deck id
+                // is only read there.** AnkiDroid's own contract says so of
+                // DECK_ID_QUERY_PARAM: "Used only by bulkInsert()". A single
+                // insert drops the parameter and files the cards under the
+                // note type's own deck, so a chosen deck was being ignored
+                // while the confirmation still named it.
                 if (deckId > 0)
                 {
-                    notes = notes.BuildUpon()!
+                    Android.Net.Uri notes = Notes().BuildUpon()!
                         .AppendQueryParameter(
                             DeckQueryParameter,
                             deckId.ToString())!
                         .Build()!;
+
+                    int count = resolver.BulkInsert(
+                        notes,
+                        new[] { values });
+
+                    if (count < 1)
+                    {
+                        return Failed("AnkiDroid added nothing.");
+                    }
+
+                    return new AnkiAddResult
+                    {
+                        Added = true,
+                        NoteType = target.Name,
+                        Deck = deckName,
+                    };
                 }
 
-                Android.Net.Uri? added = resolver.Insert(notes, values);
-
-                if (added == null)
-                {
-                    // Anki returns nothing rather than throwing when it will
-                    // not take the note, a duplicate first field being the
-                    // usual reason.
-                    return Failed(
-                        "AnkiDroid refused the note. It may already have a "
-                            + "card for this word.");
-                }
+                // No deck to aim at, so the note type's own deck decides. The
+                // single insert always returns a uri when it succeeds and
+                // throws when it does not, so there is nothing to test here.
+                resolver.Insert(Notes(), values);
 
                 return new AnkiAddResult
                 {
@@ -179,9 +203,81 @@ namespace Tankou.Services
                     "AnkiDroid would not let us in. Check that its API access "
                         + "is enabled in its settings.");
             }
+            catch (Java.Lang.IllegalStateException)
+            {
+                // AnkiDroid's own wording is "AnkiDroid storage is not
+                // configured", which happens before its collection has been
+                // opened for the first time.
+                return Failed(
+                    "AnkiDroid has not finished setting up its collection. "
+                        + "Open it once, then try again.");
+            }
+            catch (Java.Lang.IllegalArgumentException problem)
+            {
+                // Thrown for a field count that does not match the note type,
+                // and by bulkInsert for a filtered deck, which cannot hold
+                // new cards.
+                return Failed(
+                    "AnkiDroid rejected the note: " + problem.Message);
+            }
             catch (Exception error)
             {
                 return Failed(error.Message);
+            }
+        }
+
+        // Whether the collection already holds a note of this type with the
+        // same sort field value.
+        //
+        // **Asked through notes_v2, not notes.** The plain notes uri takes an
+        // Anki browser search string, which would mean quoting and escaping
+        // whatever Japanese the user pointed a camera at. notes_v2 takes raw
+        // SQL with bind arguments instead, so the word travels as a parameter
+        // and nothing has to be escaped.
+        //
+        // `sfld` is the note's sort field, which is the field at the note
+        // type's own sort_field_index. Comparing against that is exact, since
+        // it is literally the string Anki stores there, and it is the column
+        // Anki itself indexes.
+        static bool AlreadyHas(
+            ContentResolver resolver,
+            AnkiNoteType target,
+            IReadOnlyList<string> fields)
+        {
+            int sort = target.SortFieldIndex;
+
+            if (sort < 0 || sort >= fields.Count)
+            {
+                return false;
+            }
+
+            string value = fields[sort];
+
+            // Nothing of ours in the sort field, so there is nothing to
+            // compare and an empty match would hit every such note.
+            if (string.IsNullOrEmpty(value))
+            {
+                return false;
+            }
+
+            try
+            {
+                using ICursor? cursor = resolver.Query(
+                    Android.Net.Uri.Parse(
+                        $"content://{Authority}/notes_v2")!,
+                    new[] { "_id" },
+                    "mid = ? AND sfld = ?",
+                    new[] { target.Id.ToString(), value },
+                    null);
+
+                return cursor != null && cursor.MoveToFirst();
+            }
+            catch (Exception)
+            {
+                // A failed check must not block a card. Worst case the user
+                // gets a second copy, which is what happened before this
+                // existed at all.
+                return false;
             }
         }
 
@@ -234,6 +330,12 @@ namespace Tankou.Services
                 Id = cursor.GetLong(cursor.GetColumnIndexOrThrow("_id")),
                 Name = cursor.GetString(cursor.GetColumnIndexOrThrow("name"))
                     ?? string.Empty,
+
+                // Which field Anki sorts and shows the note by, needed to
+                // recognise a note we have already added.
+                SortFieldIndex =
+                    cursor.GetInt(
+                        cursor.GetColumnIndexOrThrow("sort_field_index")),
 
                 // Field names arrive in one string on the same separator the
                 // field values use, so their count is what says how many

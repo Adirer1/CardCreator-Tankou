@@ -24,7 +24,14 @@ namespace Tankou.Core.Services
     // did not, since every failure here is something the user can act on.
     public sealed class AnkiAddResult
     {
-        public required bool Added { get; init; }
+        public bool Added { get; init; }
+
+        // The word is already in the collection, so nothing was added. Not a
+        // failure and not worth a "Problem": it is the answer the user wants,
+        // and AnkiDroid will not tell them, since it does no duplicate
+        // checking of its own on either insert path.
+        public bool Duplicate { get; init; }
+
         public string? NoteType { get; init; }
         public string? Deck { get; init; }
         public string? Problem { get; init; }
@@ -37,6 +44,11 @@ namespace Tankou.Core.Services
         public required long Id { get; init; }
         public required string Name { get; init; }
         public required IReadOnlyList<string> Fields { get; init; }
+
+        // Which of the fields Anki sorts the note by. Anki stores that field's
+        // value separately as `sfld`, which is how an already added word is
+        // recognised without reading every note.
+        public int SortFieldIndex { get; init; }
     }
 
     public sealed class AnkiDeck
